@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Workers</h2><p>Active workers appear on the public homepage.</p></div>
+  <a href="{% url 'm_worker_add' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Add Worker</a></div>
+<div class="people-grid">
+  {% for w in workers %}
+  <div class="card person">
+    <img class="avatar" src="{{ w.photo_url }}" alt="{{ w.name }}">
+    <h3>{{ w.name }}</h3><span class="tag">{{ w.position }}</span>
+    <p class="muted">{{ w.specialization }} · {{ w.experience_years }} yrs · {{ w.phone }}</p>
+    <div class="row-actions">
+      {% if w.is_active %}<span class="status-pill completed">On website</span>
+      {% else %}<span class="status-pill cancelled">Hidden</span>{% endif %}
+      <a class="btn-ghost-dark btn-sm" href="{% url 'm_worker_edit' w.pk %}"><i class="bi bi-pencil"></i></a>
+      <form method="post" action="{% url 'm_worker_delete' w.pk %}" onsubmit="return confirm('Delete {{ w.name }}?')">
+        {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+    </div>
+  </div>
+  {% empty %}<div class="card"><p class="muted">No workers yet.</p></div>{% endfor %}
+</div>
+{% endblock %}

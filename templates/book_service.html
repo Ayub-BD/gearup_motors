@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Book a Service — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container"><p class="kicker">No account needed</p><h1>BOOK A<br><span>SERVICE.</span></h1>
+  <p class="page-hero-sub">Pick your slot — confirmation lands in your inbox.</p></div>
+</section>
+<section class="section section-light">
+  <div class="container booking-grid">
+    <form class="booking-form" method="post" data-aos="fade-right">
+      {% csrf_token %}
+      <h3>Your details</h3>
+      {{ form.name }} {{ form.email }} {{ form.phone }}
+      <div class="form-row-3">{{ form.bike_brand }} {{ form.bike_model }} {{ form.registration_number }}</div>
+      {{ form.service }}
+      <div class="form-row-2">{{ form.booking_date }} {{ form.booking_time }}</div>
+      {{ form.message }}
+      {% if form.errors %}<p class="form-error">Please check the highlighted fields.</p>{% endif %}
+      <button class="btn btn-solid btn-lg btn-block" type="submit">Confirm Booking <i class="bi bi-arrow-right"></i></button>
+      <p class="form-note"><i class="bi bi-shield-check"></i> Free cancellation up to 4 hours before your slot.</p>
+    </form>
+    <aside class="booking-side" data-aos="fade-left">
+      <h3>How it works</h3>
+      <ol class="steps">
+        <li><strong>Book online</strong><span>Fill the form — no account, no hassle.</span></li>
+        <li><strong>We confirm</strong><span>Our team confirms your slot and emails you a Booking ID.</span></li>
+        <li><strong>Drop in & ride out</strong><span>Certified technicians handle the rest.</span></li>
+      </ol>
+      <div class="booking-call"><i class="bi bi-telephone"></i>
+        <div><span>Prefer to call?</span><strong>{{ site.phone }}</strong></div></div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

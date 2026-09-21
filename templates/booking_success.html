@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Booking Received — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container success-box" data-aos="zoom-in">
+    <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+    {% if booking %}
+    <h1>BOOKING <span>RECEIVED.</span></h1>
+    <p class="success-sub">We've got your bike covered, {{ booking.name }}. A confirmation email is on its way — our team will confirm your slot shortly.</p>
+    <div class="success-card">
+      <div><span>Booking ID</span><strong>{{ booking.booking_id }}</strong></div>
+      <div><span>Bike</span><strong>{{ booking.bike }}</strong></div>
+      <div><span>Service</span><strong>{{ booking.service|default:"General Service" }}</strong></div>
+      <div><span>Date & Time</span><strong>{{ booking.booking_date|date:"D, d M Y" }} · {{ booking.booking_time|time:"g:i A" }}</strong></div>
+      <div><span>Status</span><strong class="status-pill pending">{{ booking.get_status_display }}</strong></div>
+    </div>
+    {% else %}
+    <h1>BOOKING <span>RECEIVED.</span></h1>
+    <p class="success-sub">Thanks — check your inbox for your Booking ID.</p>
+    {% endif %}
+    <div class="cta-btns center">
+      <a class="btn btn-solid" href="{% url 'home' %}">Back Home</a>
+      <a class="btn btn-outline-dark" href="{% url 'shop' %}">Browse the Shop</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

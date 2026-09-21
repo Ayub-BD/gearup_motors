@@ -1,0 +1,26 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Services</h2><p>Everything here appears on the public Services page when active.</p></div>
+  <a href="{% url 'm_service_add' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Add Service</a></div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Service</th><th>Price</th><th>Duration</th><th>Bookings</th><th>Live</th><th></th></tr></thead>
+    <tbody>{% for s in services %}
+      <tr>
+        <td data-label="Service"><div class="cell-prod"><span class="svc-icon"><i class="bi {{ s.icon }}"></i></span>
+          <strong>{{ s.name }}</strong></div></td>
+        <td data-label="Price">৳{{ s.price|floatformat:0 }}</td>
+        <td data-label="Duration">{{ s.duration }}</td>
+        <td data-label="Bookings">{{ s.bookings.count }}</td>
+        <td data-label="Live">
+          <form method="post" action="{% url 'm_service_toggle' s.pk %}">{% csrf_token %}
+            <button class="toggle {% if s.is_active %}on{% endif %}"><span></span></button></form></td>
+        <td class="row-actions">
+          <a class="btn-ghost-dark btn-sm" href="{% url 'm_service_edit' s.pk %}"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{% url 'm_service_delete' s.pk %}" onsubmit="return confirm('Delete {{ s.name }}?')">
+            {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="td-empty">No services yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

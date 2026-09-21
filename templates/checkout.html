@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load gum_tags %}
+{% block title %}Checkout — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<style>
+  .f-label { display: flex; justify-content: space-between; align-items: baseline;
+             font: 600 .78rem var(--font-body); letter-spacing: .06em;
+             text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+  .f-hint { display: block; color: var(--muted); font-size: .8rem; margin: -.6rem 0 1.1rem;
+            display: flex; gap: 6px; align-items: center; }
+  .f-hint i { color: var(--red); }
+  .field-err { color: var(--red); font: 600 .82rem var(--font-body); display: block;
+               margin: -.7rem 0 1rem; }
+  .flash-note { border-radius: 12px; padding: 14px 18px; font: 600 .92rem var(--font-body);
+                display: flex; gap: 10px; align-items: center; margin-bottom: 1.6rem; }
+  .flash-note.success { background: #e5f6ea; color: #166534; }
+  .flash-note.error   { background: #fde8e8; color: #b91c1c; }
+</style>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="kicker">Almost there</p>
+    <h1><span>CHECKOUT.</span></h1>
+    <p class="page-hero-sub">Tell us where to deliver — confirmation lands in your inbox.</p>
+  </div>
+</section>
+
+<section class="section section-light">
+  <div class="container">
+
+    {% if messages %}
+      {% for m in messages %}
+      <div class="flash-note {{ m.tags }}">
+        <i class="bi bi-{% if m.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %}"></i>
+        {{ m }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="checkout-grid">
+      <form class="checkout-form" id="checkoutForm" method="post" action="{% url 'place_order' %}">
+        {% csrf_token %}
+        <input type="hidden" name="items" id="itemsInput" value="[]">
+        <h3 style="margin-bottom:1.4rem">Delivery details</h3>
+
+        <label>
+          <span class="f-label">Full Name <em style="color:var(--red);font-style:normal">*</em></span>
+          {{ form.name }}
+        </label>
+        {% if form.name.errors %}<small class="field-err">{{ form.name.errors.0 }}</small>{% endif %}
+
+        <label>
+          <span class="f-label">Email <em style="color:var(--red);font-style:normal">*</em></span>
+          {{ form.email }}
+        </label>
+        <span class="f-hint"><i class="bi bi-envelope"></i> Order confirmation &amp; delivery updates will be sent here.</span>
+        {% if form.email.errors %}<small class="field-err">{{ form.email.errors.0 }}</small>{% endif %}
+
+        <label>
+          <span class="f-label">Phone <em style="color:var(--red);font-style:normal">*</em></span>
+          {{ form.phone }}
+        </label>
+        <span class="f-hint"><i class="bi bi-telephone"></i> The rider calls this number on arrival.</span>
+        {% if form.phone.errors %}<small class="field-err">{{ form.phone.errors.0 }}</small>{% endif %}
+
+        <label>
+          <span class="f-label">Delivery Address <em style="color:var(--red);font-style:normal">*</em></span>
+          {{ form.address }}
+        </label>
+        <span class="f-hint"><i class="bi bi-geo-alt"></i> House, road, area, city — wherever you ride.</span>
+        {% if form.address.errors %}<small class="field-err">{{ form.address.errors.0 }}</small>{% endif %}
+
+        <button class="btn btn-solid btn-lg btn-block" type="submit">
+          <i class="bi bi-lock"></i> Confirm Order
+        </button>
+        <p class="form-note"><i class="bi bi-shield-check"></i> Stock is verified again on our side before the order is placed.</p>
+      </form>
+
+      <aside class="checkout-summary">
+        <h3>Order summary</h3>
+        <div id="summaryItems"></div>
+        <div class="cart-row total"><span>Total</span><strong id="summaryTotal">৳0</strong></div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const items = Cart.items();
+    const wrap = document.getElementById('summaryItems');
+    const totalEl = document.getElementById('summaryTotal');
+    const fmt = n => '৳' + n.toLocaleString('en-US');
+    if (!items.length) {
+      wrap.innerHTML = '<div class="empty-state sm"><i class="bi bi-bag-x"></i><p>Your cart is empty.</p>' +
+        '<a class="btn btn-solid btn-sm" href="/shop/">Go to Shop</a></div>';
+    } else {
+      let total = 0;
+      wrap.innerHTML = items.map(it => {
+        const line = it.price * it.qty; total += line;
+        return `<div class="sum-item"><div><strong>${it.name}</strong><span>${fmt(it.price)} × ${it.qty}</span></div><strong>${fmt(line)}</strong></div>`;
+      }).join('');
+      totalEl.textContent = fmt(total);
+    }
+    document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+      if (!items.length) { e.preventDefault(); Cart.toast('Your cart is empty.'); return; }
+      document.getElementById('itemsInput').value =
+        JSON.stringify(items.map(it => ({id: it.id, qty: it.qty})));
+    });
+  });
+</script>
+{% endblock %}

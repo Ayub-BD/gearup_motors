@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Shop — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container"><p class="kicker">Catalog</p><h1>THE <span>SHOP.</span></h1>
+  <p class="page-hero-sub">Genuine parts, premium gear — everything from one garage.</p></div>
+</section>
+
+<section class="section section-light">
+  <div class="container">
+    <form class="shop-toolbar" method="get" data-aos="fade-up">
+      <div class="search-box"><i class="bi bi-search"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search parts & gear…"></div>
+      <select name="stock" onchange="this.form.submit()">
+        <option value="">All stock</option>
+        <option value="in" {% if stock_f == 'in' %}selected{% endif %}>In stock</option>
+        <option value="out" {% if stock_f == 'out' %}selected{% endif %}>Out of stock</option>
+      </select>
+      {% if q or selected_cat or stock_f %}<a class="btn btn-outline-dark btn-sm" href="{% url 'shop' %}">Clear</a>{% endif %}
+      <input type="hidden" name="category" value="{{ selected_cat }}">
+    </form>
+
+    <div class="cat-pills" data-aos="fade-up">
+      <a href="{% url 'shop' %}" class="pill {% if not selected_cat %}active{% endif %}">All</a>
+      {% for c in categories %}
+      <a href="{% url 'shop' %}?category={{ c.slug }}" class="pill {% if selected_cat == c.slug %}active{% endif %}">{{ c.name }} <small>{{ c.n }}</small></a>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.object_list %}
+    <div class="products-grid">
+      {% for product in page_obj.object_list %}{% include 'partials/_product_card.html' %}{% endfor %}
+    </div>
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-outline-dark btn-sm" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-arrow-left"></i> Prev</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a class="btn btn-outline-dark btn-sm" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next <i class="bi bi-arrow-right"></i></a>{% endif %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-search"></i><h3>No products found</h3>
+      <p>Try a different search or category.</p>
+      <a class="btn btn-solid" href="{% url 'shop' %}">Reset Filters</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

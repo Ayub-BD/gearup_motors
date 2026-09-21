@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}About — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container"><p class="kicker">Our Story</p><h1>RIDERS FIRST.<br><span>ALWAYS.</span></h1></div>
+</section>
+<section class="section">
+  <div class="container about-grid">
+    <div class="why-media" data-aos="fade-right">
+      <img src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=1000&auto=format&fit=crop"
+           onerror="this.src='https://picsum.photos/seed/gumabout/900/1100'" alt="Rider">
+    </div>
+    <div data-aos="fade-left">
+      <p class="kicker">Since day one</p>
+      <h2>ONE GARAGE.<br>AN OBSESSION WITH <span class="red">TWO WHEELS.</span></h2>
+      <p>GEAR UP MOTORS started as a two-bay garage with one rule: never hand a bike back that you wouldn't ride yourself. Today our workshop services hundreds of riders a month and our shop stocks only the parts and gear we run on our own machines.</p>
+      <p>From a quick oil change to a full engine rebuild, from a helmet to a titanium exhaust — everything we sell and everything we fix carries the same promise: built for riders who expect more.</p>
+      <div class="stats-grid about-stats">
+        {% for s in stats %}<div class="stat"><div class="stat-num"><span class="count" data-count="{{ s.value }}">0</span>{{ s.suffix }}</div><p>{{ s.label }}</p></div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+<section class="cta">
+  <div class="container cta-inner">
+    <div><h2>RIDE WITH <span>US.</span></h2><p>The shop is open — come say hello.</p></div>
+    <div class="cta-btns"><a class="btn btn-dark btn-lg" href="{% url 'book_service' %}">Book a Service</a>
+      <a class="btn btn-outline-dark btn-lg" href="{% url 'shop' %}">Explore Shop</a></div>
+  </div>
+</section>
+{% endblock %}

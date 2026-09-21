@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load gum_tags %}
+{% block title %}Reviews — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container"><p class="kicker">Testimonials</p><h1>WHAT RIDERS<br><span>SAY.</span></h1>
+    {% if avg %}<p class="page-hero-sub"><i class="bi bi-star-fill" style="color:#FF1E1E"></i> {{ avg }} average from {{ reviews|length }} verified reviews</p>{% endif %}</div>
+</section>
+<section class="section section-light">
+  <div class="container reviews-grid">
+    {% for r in reviews %}
+    <article class="review-card light" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
+      <div class="review-stars">{% for s in r.rating|star_list %}<i class="bi bi-star-fill"></i>{% endfor %}</div>
+      <p>“{{ r.text }}”</p>
+      <div class="review-who"><img src="{{ r.photo_url }}" alt="{{ r.customer_name }}">
+        <div><strong>{{ r.customer_name }}</strong><span>{{ r.created_at|date:"d M Y" }}</span></div></div>
+    </article>
+    {% empty %}<div class="empty-state"><i class="bi bi-chat-square-text"></i><h3>No reviews yet</h3></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

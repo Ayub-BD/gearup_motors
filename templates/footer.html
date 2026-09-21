@@ -1,0 +1,56 @@
+<footer class="footer">
+  <div class="container-wide footer-grid">
+
+    <div class="footer-brand">
+      <a href="{% url 'home' %}" class="brand brand-light">GEAR&nbsp;UP <em>MOTORS</em></a>
+      <p>Premium motorcycle parts, accessories and professional servicing — built for riders who expect more.</p>
+      <div class="socials">
+        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+        <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+      </div>
+    </div>
+
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'shop' %}">Shop</a></li>
+        <li><a href="{% url 'services' %}">Services</a></li>
+        <li><a href="{% url 'about' %}">About Us</a></li>
+        <li><a href="{% url 'reviews' %}">Reviews</a></li>
+        <li><a href="{% url 'contact' %}">Contact</a></li>
+        <li><a href="{% url 'book_service' %}">Book a Service</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4>Popular Categories</h4>
+      <ul>
+        {% for c in footer_categories %}
+        <li><a href="{% url 'shop' %}?category={{ c.slug }}">{{ c.name }}</a></li>
+        {% empty %}
+        <li><a href="{% url 'shop' %}">Browse the Shop</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div>
+      <h4>Workshop</h4>
+      <ul class="footer-contact">
+        <li><i class="bi bi-geo-alt"></i> <span>{{ site.address }}</span></li>
+        <li><i class="bi bi-telephone"></i> <span>{{ site.phone }}</span></li>
+        <li><i class="bi bi-envelope"></i> <span>{{ site.email }}</span></li>
+        <li><i class="bi bi-clock"></i> <span>{{ site.opening_hours }}</span></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="footer-bottom">
+    <div class="container-wide">
+      <span>© {% now "Y" %} GEAR UP MOTORS. All rights reserved.</span>
+      <a href="{% url 'home' %}#top" class="to-top"><i class="bi bi-arrow-up"></i> Back to top</a>
+    </div>
+  </div>
+</footer>

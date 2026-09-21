@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Customers</h2><p>Created automatically at checkout & booking.</p></div></div>
+<div class="toolbar"><form class="search-box" method="get"><i class="bi bi-search"></i>
+  <input name="q" value="{{ q }}" placeholder="Search by name, phone or email…"></form></div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Orders</th><th>Total Spent</th><th></th></tr></thead>
+    <tbody>{% for c in customers %}
+      <tr>
+        <td data-label="Customer"><strong>{{ c.name }}</strong></td>
+        <td data-label="Phone">{{ c.phone }}</td>
+        <td data-label="Email">{{ c.email }}</td>
+        <td data-label="Orders">{{ c.order_count }}</td>
+        <td data-label="Total Spent"><strong>৳{{ c.spent|floatformat:0 }}</strong></td>
+        <td data-label=""><a class="btn-ghost-dark btn-sm" href="{% url 'm_customer_detail' c.pk %}">Profile</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="td-empty">No customers yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

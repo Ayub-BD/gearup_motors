@@ -1,0 +1,29 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Categories</h2><p>{{ categories|length }} categories.</p></div></div>
+<div class="two-col">
+  <div class="card">
+    <div class="card-head"><h3>All categories</h3></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Name</th><th>Slug</th><th>Products</th><th></th></tr></thead>
+      <tbody>{% for c in categories %}
+        <tr><td><strong>{{ c.name }}</strong></td><td class="muted">{{ c.slug }}</td><td>{{ c.n }}</td>
+          <td class="row-actions">
+            <a class="btn-ghost-dark btn-sm" href="{% url 'm_category_edit' c.pk %}"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'm_category_delete' c.pk %}"
+                  onsubmit="return confirm('Delete {{ c.name }}? Products in it will be removed too.')">
+              {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td></tr>
+      {% empty %}<tr><td colspan="4" class="td-empty">No categories yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="card form-card">
+    <div class="card-head"><h3>Add category</h3></div>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <label class="field"><span>Name</span>{{ form.name }}</label>
+      {% if form.name.errors %}<small class="form-error">{{ form.name.errors.0 }}</small>{% endif %}
+      <label class="field"><span>Image (optional)</span>{{ form.image }}</label>
+      <button class="btn-solid btn-block" type="submit"><i class="bi bi-plus-lg"></i> Add Category</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

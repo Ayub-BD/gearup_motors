@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load gum_tags %}
+{% block title %}Services — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container"><p class="kicker">Workshop</p><h1>SERVICES &<br><span>PRICING.</span></h1>
+  <p class="page-hero-sub">Transparent rates. Certified hands. No surprises.</p></div>
+</section>
+<section class="section section-light">
+  <div class="container service-rows">
+    {% for s in services %}
+    <div class="service-row" data-aos="fade-up">
+      <span class="sr-num">{% if forloop.counter < 10 %}0{% endif %}{{ forloop.counter }}</span>
+      <div class="sr-main">
+        <div class="service-icon sm"><i class="bi {{ s.icon }}"></i></div>
+        <div><h3>{{ s.name }}</h3><p>{{ s.description }}</p>
+          <span class="service-dur"><i class="bi bi-clock"></i> {{ s.duration }}</span></div>
+      </div>
+      <div class="sr-side">
+        <span class="service-price big">{{ s.price|taka }}</span>
+        <a href="{% url 'book_service' %}?service={{ s.id }}" class="btn btn-solid btn-sm">Book Now</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Offers</h2>
+  <p>Running offers automatically discount product prices everywhere — shop, POS, receipts.</p></div>
+  <a href="{% url 'm_offer_add' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Add Offer</a></div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Offer</th><th>Discount</th><th>Applies to</th><th>Window</th><th>State</th><th></th></tr></thead>
+    <tbody>{% for o in offers %}
+      <tr>
+        <td data-label="Offer"><strong>{{ o.title }}</strong><br><small class="muted">{{ o.description|truncatewords:10 }}</small></td>
+        <td data-label="Discount"><span class="badge-red">-{{ o.discount_percent }}%</span></td>
+        <td data-label="Applies to">{{ o.applies_label }}</td>
+        <td data-label="Window">{{ o.start_date|date:"d M Y" }} → {{ o.end_date|date:"d M Y" }}</td>
+        <td data-label="State"><span class="status-pill {% if o.is_running %}completed{% else %}pending{% endif %}">
+          {% if o.is_running %}Running{% else %}Not running{% endif %}</span></td>
+        <td class="row-actions">
+          <a class="btn-ghost-dark btn-sm" href="{% url 'm_offer_edit' o.pk %}"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{% url 'm_offer_delete' o.pk %}" onsubmit="return confirm('Delete {{ o.title }}?')">
+            {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="td-empty">No offers yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

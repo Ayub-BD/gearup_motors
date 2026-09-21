@@ -1,0 +1,47 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>{{ order.order_id }}</h2>
+    <p><span class="status-pill {{ order.status }}">{{ order.get_status_display }}</span>
+    &nbsp;{{ order.get_source_display }} order · {{ order.created_at|date:"d M Y, g:i A" }}</p></div>
+  <a href="{% url 'm_receipt' order.order_id %}" class="btn-ghost-dark"><i class="bi bi-receipt"></i> Receipt</a>
+</div>
+<div class="two-col">
+  <div class="card">
+    <div class="card-head"><h3>Items</h3></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Line total</th></tr></thead>
+      <tbody>{% for i in order.items.all %}
+        <tr><td>{{ i.product_name }}</td><td>৳{{ i.price|floatformat:0 }}</td>
+          <td>{{ i.quantity }}</td><td>৳{{ i.line_total|floatformat:0 }}</td></tr>
+      {% endfor %}
+      <tr class="total-row"><td colspan="3"><strong>Total</strong></td>
+        <td><strong>৳{{ order.total|floatformat:0 }}</strong></td></tr></tbody>
+    </table></div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head"><h3>Customer</h3></div>
+      <div class="kv-list">
+        <div><span>Name</span><a class="link" href="{% url 'm_customer_detail' order.customer.pk %}">{{ order.customer.name }}</a></div>
+        <div><span>Phone</span><strong>{{ order.customer.phone }}</strong></div>
+        <div><span>Email</span><strong>{{ order.customer.email }}</strong></div>
+        <div><span>Address</span><strong>{{ order.address|default:"—" }}</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Update status</h3></div>
+      <form method="post" action="{% url 'm_order_status' order.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'm_order_detail' order.pk %}">
+        <select name="status">
+          {% for v, l in statuses %}<option value="{{ v }}" {% if order.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        <button class="btn-solid btn-block" type="submit"><i class="bi bi-arrow-repeat"></i> Apply status</button>
+      </form>
+      <p class="hint"><i class="bi bi-info-circle"></i> Marking <strong>Completed</strong> records today's revenue.
+        Cancelling restores stock. Status emails go out for confirmed / ready / completed / cancelled.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

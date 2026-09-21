@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="toolbar">
+  <form class="search-box" method="get"><i class="bi bi-search"></i>
+    <input name="q" value="{{ q }}" placeholder="Search order ID, customer, phone…">
+    <input type="hidden" name="status" value="{{ status }}"></form>
+  <div class="range-tabs">
+    <a class="{% if not status %}active{% endif %}" href="{% url 'm_orders' %}">All</a>
+    {% for v, l in statuses %}
+    <a class="{% if status == v %}active{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Source</th><th>Status</th><th>Placed</th><th></th></tr></thead>
+    <tbody>{% for o in orders %}
+      <tr>
+        <td data-label="Order ID"><a class="link" href="{% url 'm_order_detail' o.pk %}">{{ o.order_id }}</a></td>
+        <td data-label="Customer">{{ o.customer.name }}</td>
+        <td data-label="Items">{{ o.items_total }}</td>
+        <td data-label="Total">৳{{ o.total|floatformat:0 }}</td>
+        <td data-label="Source"><span class="tag">{{ o.get_source_display }}</span></td>
+        <td data-label="Status"><span class="status-pill {{ o.status }}">{{ o.get_status_display }}</span></td>
+        <td data-label="Placed">{{ o.created_at|date:"d M, g:i A" }}</td>
+        <td><a class="btn-ghost-dark btn-sm" href="{% url 'm_order_detail' o.pk %}">Open</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="8" class="td-empty">No orders found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

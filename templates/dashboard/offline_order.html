@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Create Offline Order</h2>
+  <p>Walk-in sale — pick products, take payment, print receipt.</p></div></div>
+{{ products_json|json_script:"posData" }}
+<form method="post" id="posForm">
+  {% csrf_token %}
+  <input type="hidden" name="items" id="posItemsInput" value="[]">
+  <div class="pos-grid">
+    <div class="card pos-left">
+      <div class="card-head"><h3>Products</h3></div>
+      <div class="search-box full"><i class="bi bi-search"></i>
+        <input id="posSearch" placeholder="Search products…" autocomplete="off"></div>
+      <div class="pos-products" id="posProducts"></div>
+    </div>
+    <div class="card pos-right">
+      <div class="card-head"><h3>Cart</h3><span class="tag" id="posCount">0 items</span></div>
+      <div class="pos-lines" id="posLines"></div>
+      <div class="kv-list">
+        <div class="pos-total"><span>Subtotal</span><strong id="posSubtotal">৳0</strong></div>
+        <div class="pos-total big"><span>TOTAL</span><strong id="posTotal">৳0</strong></div>
+      </div>
+      <h3 class="mt">Customer</h3>
+      <input name="name" placeholder="Customer name" required>
+      <input name="phone" placeholder="Phone" required>
+      <input name="email" type="email" placeholder="Email (optional — for e-receipt)">
+      <button class="btn-solid btn-block" type="submit" id="posSubmit">
+        <i class="bi bi-receipt-cutoff"></i> Confirm & Generate Receipt</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>window.initPOS && window.initPOS('posData');</script>
+{% endblock %}

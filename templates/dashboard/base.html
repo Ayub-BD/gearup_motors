@@ -1,0 +1,59 @@
+{% load static gum_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ dash_title|default:"Dashboard" }} · GUM Manager{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+<div class="dash">
+  <div class="side-overlay" id="sideOverlay"></div>
+  <aside class="side" id="side">
+    <a href="{% url 'dashboard' %}" class="side-brand">GEAR&nbsp;UP <em>MOTORS</em><span>MANAGER</span></a>
+    <nav class="side-nav">
+      <p class="side-label">Overview</p>
+      <a href="{% url 'dashboard' %}" class="{% nav_active 'dashboard' request.resolver_match.url_name %}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+      <a href="{% url 'm_analytics' %}" class="{% nav_active 'm_analytics' request.resolver_match.url_name %}"><i class="bi bi-graph-up-arrow"></i> Analytics</a>
+      <a href="{% url 'm_revenue' %}" class="{% nav_active 'm_revenue' request.resolver_match.url_name %}"><i class="bi bi-cash-coin"></i> Revenue</a>
+      <p class="side-label">Sales</p>
+      <a href="{% url 'm_orders' %}" class="{% nav_active 'm_orders' request.resolver_match.url_name %}"><i class="bi bi-bag"></i> Orders</a>
+      <a href="{% url 'm_offline_order' %}" class="{% nav_active 'm_offline_order' request.resolver_match.url_name %}"><i class="bi bi-shop-window"></i> Offline Orders</a>
+      <a href="{% url 'm_products' %}" class="{% nav_active 'm_products' request.resolver_match.url_name %}"><i class="bi bi-box-seam"></i> Products</a>
+      <a href="{% url 'm_categories' %}" class="{% nav_active 'm_categories' request.resolver_match.url_name %}"><i class="bi bi-tags"></i> Categories</a>
+      <a href="{% url 'm_inventory' %}" class="{% nav_active 'm_inventory' request.resolver_match.url_name %}"><i class="bi bi-clipboard-data"></i> Inventory</a>
+      <p class="side-label">Workshop</p>
+      <a href="{% url 'm_services' %}" class="{% nav_active 'm_services' request.resolver_match.url_name %}"><i class="bi bi-wrench"></i> Services</a>
+      <a href="{% url 'm_bookings' %}" class="{% nav_active 'm_bookings' request.resolver_match.url_name %}"><i class="bi bi-calendar2-check"></i> Bookings</a>
+      <p class="side-label">People & More</p>
+      <a href="{% url 'm_customers' %}" class="{% nav_active 'm_customers' request.resolver_match.url_name %}"><i class="bi bi-people"></i> Customers</a>
+      <a href="{% url 'm_workers' %}" class="{% nav_active 'm_workers' request.resolver_match.url_name %}"><i class="bi bi-person-badge"></i> Workers</a>
+      <a href="{% url 'm_reviews' %}" class="{% nav_active 'm_reviews' request.resolver_match.url_name %}"><i class="bi bi-chat-square-quote"></i> Reviews</a>
+      <a href="{% url 'm_offers' %}" class="{% nav_active 'm_offers' request.resolver_match.url_name %}"><i class="bi bi-percent"></i> Offers</a>
+      <p class="side-label">System</p>
+      <a href="{% url 'm_settings' %}" class="{% nav_active 'm_settings' request.resolver_match.url_name %}"><i class="bi bi-gear"></i> Settings</a>
+      <form method="post" action="{% url 'manager_logout' %}">{% csrf_token %}
+        <button type="submit" class="side-logout"><i class="bi bi-box-arrow-right"></i> Logout</button></form>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="sideToggle" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <h1>{{ dash_title|default:"Dashboard" }}</h1>
+      <div class="topbar-right">
+        <a href="/" class="btn-ghost-dark btn-sm" target="_blank"><i class="bi bi-box-arrow-up-right"></i> View Site</a>
+        <span class="manager-chip"><i class="bi bi-person-circle"></i> {{ request.user.username|capfirst }}</span>
+      </div>
+    </header>
+    {% if messages %}<div class="flashes">{% for m in messages %}
+      <div class="flash {{ m.tags }}"><i class="bi bi-info-circle"></i> {{ m }}</div>{% endfor %}</div>{% endif %}
+    <div class="content">{% block dash %}{% endblock %}</div>
+  </main>
+</div>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

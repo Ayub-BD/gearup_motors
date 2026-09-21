@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#F9F9F9;padding:32px">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden">
+<div style="background:#111;color:#fff;padding:24px 32px"><h2 style="margin:0">GEAR UP <span style="color:#FF1E1E">MOTORS</span></h2></div>
+<div style="padding:32px">
+<h3 style="margin-top:0">Order confirmed — {{ order.order_id }}</h3>
+<p>Hi {{ order.customer.name }}, thanks for your order!</p>
+<table style="width:100%;border-collapse:collapse">
+{% for i in order.items.all %}
+<tr><td style="padding:6px 0">{{ i.product_name }} × {{ i.quantity }}</td>
+<td style="text-align:right"><strong>{{ i.line_total }}</strong></td></tr>
+{% endfor %}
+<tr><td style="padding-top:12px"><strong>TOTAL</strong></td><td style="text-align:right"><strong style="color:#FF1E1E;font-size:18px">{{ order.total }}</strong></td></tr>
+</table>
+<p style="color:#888;font-size:13px">We'll email you again the moment your order status changes.</p>
+</div></div></body></html>

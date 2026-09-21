@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load gum_tags %}
+{% block title %}Order Confirmed — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container success-box" data-aos="zoom-in">
+    <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+    <h1>ORDER <span>CONFIRMED.</span></h1>
+    <p class="success-sub">Thanks {{ order.customer.name }} — a confirmation email is on its way to {{ order.customer.email }}.</p>
+    <div class="success-card">
+      <div><span>Order ID</span><strong>{{ order.order_id }}</strong></div>
+      <div><span>Total</span><strong>{{ order.total|taka }}</strong></div>
+      <div><span>Items</span><strong>{{ order.items_total }}</strong></div>
+      <div><span>Status</span><strong class="status-pill pending">{{ order.get_status_display }}</strong></div>
+    </div>
+    <div class="order-lines">
+      {% for i in order.items.all %}<div class="sum-item"><div><strong>{{ i.product_name }}</strong>
+        <span>{{ i.price|taka }} × {{ i.quantity }}</span></div><strong>{{ i.line_total|taka }}</strong></div>{% endfor %}
+    </div>
+    <div class="cta-btns center">
+      <a class="btn btn-solid" href="{% url 'shop' %}">Keep Shopping</a>
+      <a class="btn btn-outline-dark" href="{% url 'home' %}">Back Home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>Cart.clear();</script>{% endblock %}

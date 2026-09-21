@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Inventory</h2><p>Live stock levels across the catalog.</p></div></div>
+<div class="range-tabs mb">
+  <a class="{% if not f %}active{% endif %}" href="{% url 'm_inventory' %}">All</a>
+  <a class="{% if f == 'in' %}active{% endif %}" href="?f=in">In Stock ({{ counts.in }})</a>
+  <a class="{% if f == 'low' %}active{% endif %}" href="?f=low">Low Stock ({{ counts.low }})</a>
+  <a class="{% if f == 'out' %}active{% endif %}" href="?f=out">Out of Stock ({{ counts.out }})</a>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>State</th><th></th></tr></thead>
+    <tbody>{% for p in products %}
+      <tr>
+        <td data-label="Product"><div class="cell-prod"><img src="{{ p.image_url }}" alt=""><strong>{{ p.name }}</strong></div></td>
+        <td data-label="Category">{{ p.category.name }}</td>
+        <td data-label="Price">৳{{ p.price|floatformat:0 }}</td>
+        <td data-label="Stock">
+          <form class="stock-inline" method="post" action="{% url 'm_product_stock' p.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{% url 'm_inventory' %}">
+            <input type="number" name="stock" value="{{ p.stock }}" min="0">
+            <button title="Save stock"><i class="bi bi-check-lg"></i></button></form></td>
+        <td data-label="State"><span class="status-pill {% if p.stock == 0 %}cancelled{% elif p.is_low_stock %}rescheduled{% else %}completed{% endif %}">
+          {% if p.stock == 0 %}Out of stock{% elif p.is_low_stock %}Low stock{% else %}In stock{% endif %}</span></td>
+        <td class="row-actions"><a class="btn-ghost-dark btn-sm" href="{% url 'm_product_edit' p.pk %}"><i class="bi bi-pencil"></i> Edit</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="td-empty">Nothing here.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

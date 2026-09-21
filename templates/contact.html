@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Contact — GEAR UP MOTORS{% endblock %}
+{% block content %}
+<style>
+  .f-label { display: block; font: 600 .78rem var(--font-body); letter-spacing: .06em;
+             text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+  .flash-note { border-radius: 12px; padding: 14px 18px; font: 600 .92rem var(--font-body);
+                display: flex; gap: 10px; align-items: center; margin-bottom: 1.6rem; }
+  .flash-note.success { background: #e5f6ea; color: #166534; }
+  .flash-note.error   { background: #fde8e8; color: #b91c1c; }
+  .flash-note i { font-size: 1.1rem; }
+</style>
+
+<section class="page-hero">
+  <div class="container">
+    <p class="kicker">Get in touch</p>
+    <h1>TALK TO <span>US.</span></h1>
+    <p class="page-hero-sub">Questions about parts, servicing or an order — we usually reply within one business day.</p>
+  </div>
+</section>
+
+<section class="section section-light">
+  <div class="container">
+
+    {% if messages %}
+      {% for m in messages %}
+      <div class="flash-note {{ m.tags }}">
+        {% if m.tags == 'error' %}<i class="bi bi-exclamation-triangle"></i>{% else %}<i class="bi bi-check-circle"></i>{% endif %}
+        {{ m }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="contact-grid">
+      <div class="contact-info" data-aos="fade-right">
+        <p class="kicker">Workshop</p>
+        <h2>VISIT OR <span class="red">CALL.</span></h2>
+        <ul>
+          <li><i class="bi bi-geo-alt"></i><div><strong>Address</strong><span>{{ site.address }}</span></div></li>
+          <li><i class="bi bi-telephone"></i><div><strong>Phone</strong><span>{{ site.phone }}</span></div></li>
+          <li><i class="bi bi-envelope"></i><div><strong>Email</strong><span>{{ site.email }}</span></div></li>
+          <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
+        </ul>
+        <div class="map-box">
+          <i class="bi bi-geo-alt"></i>
+          <span>{{ site.address }}</span>
+        </div>
+      </div>
+
+      <form class="contact-form" method="post" data-aos="fade-left">
+        {% csrf_token %}
+        <h3>Send us a message</h3>
+
+        <label>
+          <span class="f-label">Full Name *</span>
+          {{ form.name }}
+          {% if form.name.errors %}<small class="form-error" style="text-align:left;">{{ form.name.errors.0 }}</small>{% endif %}
+        </label>
+
+        <label>
+          <span class="f-label">Email *</span>
+          {{ form.email }}
+          {% if form.email.errors %}<small class="form-error" style="text-align:left;">{{ form.email.errors.0 }}</small>{% endif %}
+        </label>
+
+        <label>
+          <span class="f-label">Message *</span>
+          {{ form.message }}
+          {% if form.message.errors %}<small class="form-error" style="text-align:left;">{{ form.message.errors.0 }}</small>{% endif %}
+        </label>
+
+        <button class="btn btn-solid btn-block" type="submit">Send Message <i class="bi bi-send"></i></button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

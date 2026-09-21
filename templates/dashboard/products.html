@@ -1,0 +1,38 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Products</h2><p>{{ products|length }} products in catalog.</p></div>
+  <a href="{% url 'm_product_add' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Add Product</a></div>
+<div class="toolbar">
+  <form class="search-box" method="get"><i class="bi bi-search"></i>
+    <input name="q" value="{{ q }}" placeholder="Search products…"></form>
+  <div class="range-tabs">
+    <a class="{% if not cat %}active{% endif %}" href="{% url 'm_products' %}">All</a>
+    {% for c in categories %}<a class="{% if cat == c.slug %}active{% endif %}" href="?category={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Badge</th><th>Featured</th><th></th></tr></thead>
+    <tbody>{% for p in products %}
+      <tr>
+        <td data-label="Product"><div class="cell-prod"><img src="{{ p.image_url }}" alt="">
+          <strong>{{ p.name }}</strong></div></td>
+        <td data-label="Category">{{ p.category.name }}</td>
+        <td data-label="Price">৳{{ p.price|floatformat:0 }}
+          {% if p.old_price %}<s class="muted">৳{{ p.old_price|floatformat:0 }}</s>{% endif %}</td>
+        <td data-label="Stock">
+          <form class="stock-inline" method="post" action="{% url 'm_product_stock' p.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{% url 'm_products' %}">
+            <input type="number" name="stock" value="{{ p.stock }}" min="0">
+            <button title="Save stock"><i class="bi bi-check-lg"></i></button></form></td>
+        <td data-label="Badge"><span class="tag">{{ p.get_badge_display }}</span></td>
+        <td data-label="Featured">{% if p.is_featured %}<i class="bi bi-star-fill star"></i>{% else %}<i class="bi bi-star muted"></i>{% endif %}</td>
+        <td class="row-actions">
+          <a class="btn-ghost-dark btn-sm" href="{% url 'm_product_edit' p.pk %}"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{% url 'm_product_delete' p.pk %}" onsubmit="return confirm('Delete {{ p.name }}?')">
+            {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="td-empty">No products — add your first one.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Analytics</h2><p>Everything computed live from your database.</p></div></div>
+
+<div class="stats-grid sm">
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+    <div><h3>৳{{ totals.revenue|floatformat:0 }}</h3><p>All-time Revenue</p>
+      <small>৳{{ totals.month_revenue|floatformat:0 }} this month</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-receipt-cutoff"></i></div>
+    <div><h3>৳{{ totals.aov|floatformat:0 }}</h3><p>Avg Order Value</p>
+      <small>across {{ totals.orders }} orders</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-trophy"></i></div>
+    <div><h3>৳{{ totals.best_day_revenue|floatformat:0 }}</h3><p>Best Sales Day</p>
+      <small>{% if totals.best_day_date %}{{ totals.best_day_date|date:"d M Y" }}{% else %}no sales recorded yet{% endif %}</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-bag"></i></div>
+    <div><h3><span class="count" data-count="{{ totals.orders }}">0</span></h3><p>Total Orders</p>
+      <small>online + in-store</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div>
+    <div><h3><span class="count" data-count="{{ totals.bookings }}">0</span></h3><p>Bookings</p>
+      <small>service appointments</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-people"></i></div>
+    <div><h3><span class="count" data-count="{{ totals.customers }}">0</span></h3><p>Customers</p>
+      <small>unique buyers</small></div></div>
+</div>
+
+<div class="two-col">
+  <div class="card chart-card">
+    <div class="card-head"><div><h3>Orders by status</h3>
+      <p>Green = healthy flow · Red = needs attention</p></div></div>
+    {% if status_counts %}
+    {{ status_choices|json_script:"statusChoices" }}
+    {{ status_counts|json_script:"statusData" }}
+    <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+    {% else %}<p class="muted" style="padding:3rem 0;text-align:center">No orders yet — place one and it appears here.</p>{% endif %}
+  </div>
+  <div class="card chart-card">
+    <div class="card-head"><div><h3>Revenue — last 12 months</h3>
+      <p>Bars appear as each month makes sales</p></div></div>
+    {{ monthly|json_script:"monthlyData" }}
+    <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-head"><h3>Top products (by units sold)</h3></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Product</th><th>Units</th><th>Revenue</th></tr></thead>
+      <tbody>{% for p in top_products %}
+        <tr><td>{{ p.product_name }}</td><td>{{ p.qty }}</td>
+          <td>৳{{ p.revenue|floatformat:0 }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="td-empty">No sales yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="card chart-card">
+    <div class="card-head"><div><h3>Bookings by service</h3>
+      <p>"Unassigned" = customer didn't pick a service</p></div></div>
+    {% if bookings_by_service %}
+    {{ bookings_by_service|json_script:"bookData" }}
+    <div class="chart-wrap"><canvas id="bookChart"></canvas></div>
+    {% else %}<p class="muted" style="padding:3rem 0;text-align:center">No bookings yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const money = v => '৳' + Math.round(v).toLocaleString('en-US');
+
+    // ---- Status: horizontal bars, counts in labels, semantic colors ----
+    const statusData = JSON.parse(document.getElementById('statusData')?.textContent || '{}');
+    const statusChoices = JSON.parse(document.getElementById('statusChoices')?.textContent || '[]');
+    const STATUS_COLORS = {
+      pending: '#f59e0b', confirmed: '#0d9488', in_progress: '#1a55c4',
+      ready: '#6d28d9', completed: '#16a34a', cancelled: '#FF1E1E',
+      rejected: '#7f1d1d', rescheduled: '#a16207'
+    };
+    if (document.getElementById('statusChart')) {
+      const pairs = statusChoices.filter(s => statusData[s[0]]);
+      new Chart(document.getElementById('statusChart'), {type: 'bar',
+        data: {labels: pairs.map(s => `${s[1]} · ${statusData[s[0]]}`),
+          datasets: [{data: pairs.map(s => statusData[s[0]]),
+            backgroundColor: pairs.map(s => STATUS_COLORS[s[0]] || '#999999'),
+            borderRadius: 8, barThickness: 26}]},
+        options: {indexAxis: 'y',
+          plugins: {legend: {display: false}},
+          scales: {x: {beginAtZero: true, ticks: {precision: 0, stepSize: 1}}}}});
+    }
+
+    // ---- 12-month revenue: bars (handle a single month gracefully) ----
+    const monthly = JSON.parse(document.getElementById('monthlyData').textContent);
+    new Chart(document.getElementById('monthlyChart'), {type: 'bar',
+      data: {labels: monthly.map(m => new Date(m.m + '-01T00:00:00')
+               .toLocaleDateString('en', {month: 'short', year: '2-digit'})),
+        datasets: [{label: 'Revenue', data: monthly.map(m => m.revenue),
+          backgroundColor: monthly.map(m => m.revenue > 0 ? '#FF1E1E' : '#e9e9e9'),
+          borderRadius: 8, maxBarThickness: 38}]},
+      options: {plugins: {legend: {display: false},
+        tooltip: {callbacks: {label: ctx => money(ctx.parsed.y) +
+          ` (${ctx.raw.orders || 0} orders)`}}},
+        scales: {y: {beginAtZero: true, ticks: {callback: v => money(v)}}}}});
+
+    // ---- Bookings by service ----
+    const bookData = JSON.parse(document.getElementById('bookData')?.textContent || '[]');
+    if (document.getElementById('bookChart')) {
+      new Chart(document.getElementById('bookChart'), {type: 'bar',
+        data: {labels: bookData.map(b => `${b.service__name} · ${b.c}`),
+          datasets: [{data: bookData.map(b => b.c), backgroundColor: '#111111',
+            borderRadius: 8, barThickness: 26}]},
+        options: {indexAxis: 'y', plugins: {legend: {display: false}},
+          scales: {x: {beginAtZero: true, ticks: {precision: 0, stepSize: 1}}}}});
+    }
+  });
+</script>
+{% endblock %}

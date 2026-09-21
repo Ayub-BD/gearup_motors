@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% load static gum_tags %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+
+<!-- 1 · HERO -->
+<section class="hero" id="top">
+  <div class="hero-bg">
+    <img src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=2000&auto=format&fit=crop"
+         onerror="this.src='https://picsum.photos/seed/gumhero/1920/1080'" alt="Motorcycle rider at night">
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="container hero-content">
+    <p class="hero-kicker anim-1">GEAR UP MOTORS</p>
+    <h1 class="hero-title"><span class="anim-2">POWER</span><span class="anim-3">YOUR <em>RIDE.</em></span></h1>
+    <p class="hero-sub anim-4">Premium motorcycle parts, accessories and professional servicing built for riders who expect more.</p>
+    <div class="hero-btns anim-5">
+      <a href="{% url 'shop' %}" class="btn btn-solid btn-lg">Explore Shop <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'book_service' %}" class="btn btn-ghost btn-lg">Book a Service</a>
+    </div>
+  </div>
+  <a class="scroll-ind" href="#stats"><span></span>Scroll</a>
+</section>
+
+<!-- 2 · STATISTICS -->
+<section class="stats" id="stats">
+  <div class="container stats-grid">
+    {% for s in stats %}
+    <div class="stat">
+      <div class="stat-num"><span class="count" data-count="{{ s.value }}">0</span>{{ s.suffix }}</div>
+      <p>{{ s.label }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 3 · SERVICES -->
+<section class="section">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <p class="kicker">What We Do</p>
+      <h2>WORKSHOP SERVICES,<br>BUILT FOR <span class="red">PRECISION.</span></h2>
+      <p class="section-sub">Certified technicians, genuine parts, transparent pricing — every service leaves our shop race-ready.</p>
+    </div>
+    <div class="services-grid">
+      {% for s in services %}
+      <a href="{% url 'book_service' %}?service={{ s.id }}" class="service-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'1' }}00">
+        <div class="service-icon"><i class="bi {{ s.icon }}"></i></div>
+        <h3>{{ s.name }}</h3>
+        <p>{{ s.description|truncatewords:16 }}</p>
+        <div class="service-meta">
+          <span class="service-price">{{ s.price|taka }}</span>
+          <span class="service-dur"><i class="bi bi-clock"></i> {{ s.duration }}</span>
+        </div>
+        <span class="service-link">Book this service <i class="bi bi-arrow-right"></i></span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="center" data-aos="fade-up"><a class="btn btn-dark" href="{% url 'services' %}">All Services</a></div>
+  </div>
+</section>
+
+<!-- 4 · FEATURED PRODUCTS -->
+<section class="section section-light">
+  <div class="container">
+    <div class="section-head row-between" data-aos="fade-up">
+      <div>
+        <p class="kicker">Featured</p>
+        <h2>THIS SEASON'S<br>MUST-HAVE <span class="red">GEAR.</span></h2>
+      </div>
+      <a href="{% url 'shop' %}" class="btn btn-outline-dark">Visit Shop <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="products-grid">
+      {% for product in featured %}{% include 'partials/_product_card.html' %}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 5 · WHY CHOOSE US -->
+<section class="section section-dark">
+  <div class="container why-grid">
+    <div class="why-media" data-aos="fade-right">
+      <img src="https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=1200&auto=format&fit=crop"
+           onerror="this.src='https://picsum.photos/seed/gumwhy/900/1100'" alt="Motorcycle detail">
+      <div class="why-chip"><strong>{{ stats.2.value }}+</strong><span>Riders<br>trust us</span></div>
+    </div>
+    <div class="why-copy" data-aos="fade-left">
+      <p class="kicker">Why Choose Us</p>
+      <h2>WE DON'T JUST SELL PARTS.<br>WE <span class="red">OBSESS</span> OVER RIDES.</h2>
+      <ul class="why-list">
+        <li><i class="bi bi-patch-check"></i><div><strong>Genuine Parts Only</strong><span>Every component is sourced and verified — no grey-market risk.</span></div></li>
+        <li><i class="bi bi-tools"></i><div><strong>Certified Technicians</strong><span>A workshop team with decades of combined wrench time.</span></div></li>
+        <li><i class="bi bi-lightning-charge"></i><div><strong>Same-Day Turnaround</strong><span>Book online, drop in, ride out — most services done in hours.</span></div></li>
+        <li><i class="bi bi-shield-check"></i><div><strong>Service Guarantee</strong><span>Every job leaves with a written workmanship warranty.</span></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · SPECIAL OFFERS -->
+{% if offers %}
+<section class="section">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <p class="kicker">Limited Time</p>
+      <h2>SPECIAL <span class="red">OFFERS.</span></h2>
+    </div>
+    <div class="offers-grid">
+      {% for o in offers %}
+      <article class="offer-card" data-aos="zoom-in">
+        <img src="{{ o.image_url }}" alt="{{ o.title }}">
+        <div class="offer-body">
+          <span class="offer-discount">-{{ o.discount_percent }}%</span>
+          <h3>{{ o.title }}</h3>
+          <p>{{ o.description }}</p>
+          <span class="offer-dates"><i class="bi bi-calendar-event"></i> {{ o.start_date|date:"d M" }} — {{ o.end_date|date:"d M Y" }}</span>
+          <a href="{% url 'shop' %}" class="btn btn-solid btn-sm">Shop the Deal</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- 7 · WORKSHOP / EXPERIENCE -->
+<section class="experience">
+  <div class="experience-bg">
+    <img src="https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?q=80&w=2000&auto=format&fit=crop"
+         onerror="this.src='https://picsum.photos/seed/gumshop/1920/900'" alt="Workshop">
+  </div>
+  <div class="container experience-inner">
+    <p class="kicker kicker-light" data-aos="fade-up">The Workshop</p>
+    <h2 class="experience-title" data-aos="fade-up">BUILT BY RIDERS,<br><span class="outline">FOR RIDERS.</span></h2>
+    <p class="experience-sub" data-aos="fade-up">Twelve years of grease, fuel and track days — poured into every order we pack and every bike that rolls onto our lifts.</p>
+  </div>
+</section>
+
+<!-- 8 · TEAM -->
+<section class="section section-light">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <p class="kicker">The Crew</p>
+      <h2>EXPERT <span class="red">HANDS.</span></h2>
+    </div>
+    <div class="team-grid">
+      {% for w in workers %}
+      <article class="team-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
+        <div class="team-photo"><img src="{{ w.photo_url }}" alt="{{ w.name }}"></div>
+        <h3>{{ w.name }}</h3>
+        <span class="team-pos">{{ w.position }}</span>
+        <p>{{ w.specialization }}</p>
+        <span class="team-exp"><i class="bi bi-award"></i> {{ w.experience_years }} yrs experience</span>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 9 · REVIEWS -->
+<section class="section section-dark">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <p class="kicker">Rider Stories</p>
+      <h2>TRUSTED ON EVERY <span class="red">ROAD.</span></h2>
+    </div>
+    <div class="swiper review-swiper" data-aos="fade-up">
+      <div class="swiper-wrapper">
+        {% for r in reviews %}
+        <div class="swiper-slide">
+          <div class="review-card">
+            <div class="review-stars">{% for s in r.rating|star_list %}<i class="bi bi-star-fill"></i>{% endfor %}</div>
+            <p>“{{ r.text }}”</p>
+            <div class="review-who"><img src="{{ r.photo_url }}" alt="{{ r.customer_name }}">
+              <div><strong>{{ r.customer_name }}</strong><span>Verified customer</span></div></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="swiper-pagination"></div>
+    </div>
+    <div class="center"><a class="btn btn-ghost" href="{% url 'reviews' %}">Read All Reviews</a></div>
+  </div>
+</section>
+
+<!-- 10 · BOOKING CTA -->
+<section class="cta">
+  <div class="container cta-inner">
+    <div data-aos="fade-up">
+      <h2>READY TO <span>POWER</span><br>YOUR RIDE?</h2>
+      <p>Book a service in under a minute — no account needed. Confirmation straight to your inbox.</p>
+    </div>
+    <div class="cta-btns" data-aos="fade-up" data-aos-delay="100">
+      <a href="{% url 'book_service' %}" class="btn btn-dark btn-lg">Book a Service</a>
+      <a href="{% url 'shop' %}" class="btn btn-outline-dark btn-lg">Explore Shop</a>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · CONTACT -->
+<section class="section">
+  <div class="container contact-grid">
+    <div class="contact-info" data-aos="fade-right">
+      <p class="kicker">Find Us</p>
+      <h2>VISIT THE <span class="red">WORKSHOP.</span></h2>
+      <ul>
+        <li><i class="bi bi-geo-alt"></i><div><strong>Address</strong><span>{{ site.address }}</span></div></li>
+        <li><i class="bi bi-telephone"></i><div><strong>Phone</strong><span>{{ site.phone }}</span></div></li>
+        <li><i class="bi bi-envelope"></i><div><strong>Email</strong><span>{{ site.email }}</span></div></li>
+        <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
+      </ul>
+    </div>
+    <form class="contact-form" method="post" action="{% url 'contact' %}" data-aos="fade-left">
+      {% csrf_token %}
+      <h3>Send us a message</h3>
+      {{ form.name }}
+      {{ form.email }}
+      {{ form.message }}
+      <button class="btn btn-solid btn-block" type="submit">Send Message <i class="bi bi-send"></i></button>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Swiper('.review-swiper', {slidesPerView: 1, spaceBetween: 24, loop: true, autoplay: {delay: 4500},
+    pagination: {el: '.swiper-pagination', clickable: true},
+    breakpoints: {768: {slidesPerView: 2}, 1100: {slidesPerView: 3}}});
+</script>
+{% endblock %}

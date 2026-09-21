@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}GEAR UP MOTORS — Power Your Ride{% endblock %}</title>
+<meta name="description" content="Premium motorcycle parts, accessories and professional servicing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include 'navbar.html' %}
+<main>{% block content %}{% endblock %}</main>
+{% include 'footer.html' %}
+
+<div class="cart-overlay" id="cartOverlay"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+  <div class="cart-head"><h3>Your Cart</h3>
+    <button class="icon-btn" id="cartClose" aria-label="Close cart"><i class="bi bi-x-lg"></i></button></div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-empty" id="cartEmpty"><i class="bi bi-bag-x"></i><p>Your cart is empty.</p>
+    <a href="{% url 'shop' %}" class="btn btn-outline btn-sm">Browse the Shop</a></div>
+  <div class="cart-foot" id="cartFoot">
+    <div class="cart-row"><span>Subtotal</span><strong id="cartSubtotal">৳0</strong></div>
+    <p class="cart-note">Shipping calculated at checkout.</p>
+    <a href="{% url 'checkout' %}" class="btn btn-solid btn-block">Proceed to Checkout</a>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="{% static 'js/cart.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

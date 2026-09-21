@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>{{ dash_title }}</h2></div>
+  <a href="{% url cancel_url %}" class="btn-ghost-dark"><i class="bi bi-arrow-left"></i> Cancel</a>
+</div>
+<div class="card form-card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if preview_url %}<div class="form-preview"><img src="{{ preview_url }}" alt=""></div>{% endif %}
+    {% for field in form %}
+    <label class="field">
+      <span>{{ field.label }}{% if field.field.required %} <em>*</em>{% endif %}</span>
+      {{ field }}
+      {% if field.errors %}<small class="form-error">{{ field.errors.0 }}</small>{% endif %}
+    </label>
+    {% endfor %}
+    {% if form.non_field_errors %}<small class="form-error">{{ form.non_field_errors.0 }}</small>{% endif %}
+    <button class="btn-solid" type="submit"><i class="bi bi-check-lg"></i> {% if is_edit %}Save Changes{% else %}Create{% endif %}</button>
+  </form>
+</div>
+{% endblock %}

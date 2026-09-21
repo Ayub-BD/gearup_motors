@@ -1,0 +1,41 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manager Login · GEAR UP MOTORS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body class="login-body">
+<div class="login-card">
+  <a class="side-brand">GEAR&nbsp;UP <em>MOTORS</em><span>MANAGER ACCESS</span></a>
+
+  {% if messages %}
+    {% for m in messages %}<div class="flash error">{{ m }}</div>{% endfor %}
+  {% endif %}
+
+  <form method="post" autocomplete="off">
+    {% csrf_token %}
+    <label class="field">
+      <span>Username</span>
+      {{ form.username }}
+    </label>
+    <label class="field">
+      <span>Password</span>
+      {{ form.password }}
+    </label>
+    {% if form.errors %}
+    <p class="form-error"><i class="bi bi-exclamation-triangle"></i> Wrong credentials or no manager access.</p>
+    {% endif %}
+    <button class="btn-solid btn-block" type="submit"><i class="bi bi-speedometer2"></i> Enter Dashboard</button>
+  </form>
+
+  <a class="login-back" href="/"><i class="bi bi-arrow-left"></i> Back to website</a>
+</div>
+</body>
+</html>

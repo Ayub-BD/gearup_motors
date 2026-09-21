@@ -1,0 +1,49 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Revenue</h2><p>Daily business records — one row per trading day.</p></div></div>
+
+<div class="stats-grid sm">
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+    <div><h3>৳{{ total_revenue|floatformat:0 }}</h3><p>All-time Revenue</p></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-receipt"></i></div>
+    <div><h3><span class="count" data-count="{{ total_orders }}">0</span></h3><p>Recorded Orders</p></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-graph-up"></i></div>
+    <div><h3>৳{{ series.total|floatformat:0 }}</h3><p>Selected Window</p></div></div>
+</div>
+
+<div class="card chart-card">
+  <div class="card-head">
+    <div><h3>Revenue chart</h3><p>{{ series.start }} — {{ series.end }}</p></div>
+    <div class="range-tabs">
+      <a class="{% if range_sel == 'week' %}active{% endif %}" href="?range=week">Week</a>
+      <a class="{% if range_sel == '7' %}active{% endif %}" href="?range=7">7 Days</a>
+      <a class="{% if range_sel == '30' %}active{% endif %}" href="?range=30">30 Days</a>
+      <a class="{% if range_sel == 'month' %}active{% endif %}" href="?range=month">This Month</a>
+    </div>
+  </div>
+  {{ series|json_script:"chartData" }}
+  <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Daily business record</h3></div>
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Date</th><th>Orders</th><th>Revenue</th></tr></thead>
+    <tbody>{% for r in records %}
+      <tr>
+        <td data-label="Date">{{ r.date|date:"D, d M Y" }}</td>
+        <td data-label="Orders">{{ r.orders_count }}</td>
+        <td data-label="Revenue"><strong>৳{{ r.revenue|floatformat:0 }}</strong></td>
+      </tr>
+    {% empty %}<tr><td colspan="3" class="td-empty">No revenue recorded yet — complete an order.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById('chartData').textContent);
+  window.initRevenueChart && window.initRevenueChart('revenueChart', data);
+</script>
+{% endblock %}

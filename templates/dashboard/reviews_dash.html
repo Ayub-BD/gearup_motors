@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Reviews</h2><p>Active reviews rotate on the public homepage & Reviews page.</p></div>
+  <a href="{% url 'm_review_add' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Add Review</a></div>
+<div class="people-grid">
+  {% for r in reviews %}
+  <div class="card person">
+    <img class="avatar" src="{{ r.photo_url }}" alt="{{ r.customer_name }}">
+    <h3>{{ r.customer_name }}</h3>
+    <span class="stars">{% for i in "12345" %}<i class="bi bi-star{% if forloop.counter <= r.rating %}-fill{% else %}{% endif %}"></i>{% endfor %}</span>
+    <p>"{{ r.text|truncatewords:24 }}"</p>
+    <div class="row-actions">
+      {% if r.is_active %}<span class="status-pill completed">Live</span>
+      {% else %}<span class="status-pill cancelled">Hidden</span>{% endif %}
+      <a class="btn-ghost-dark btn-sm" href="{% url 'm_review_edit' r.pk %}"><i class="bi bi-pencil"></i></a>
+      <form method="post" action="{% url 'm_review_delete' r.pk %}" onsubmit="return confirm('Delete this review?')">
+        {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+    </div>
+  </div>
+  {% empty %}<div class="card"><p class="muted">No reviews yet.</p></div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+from django.urls import path
+
+from . import dashboard as dash
+from . import views
+
+urlpatterns = [
+    # Public
+    path('', views.home, name='home'),
+    path('shop/', views.shop, name='shop'),
+    path('product/<slug:slug>/', views.product_detail, name='product_detail'),
+    path('services/', views.services_page, name='services'),
+    path('about/', views.about, name='about'),
+    path('reviews/', views.reviews_page, name='reviews'),
+    path('contact/', views.contact, name='contact'),
+    path('book/', views.book_service, name='book_service'),
+    path('booking/success/', views.booking_success, name='booking_success'),
+    path('checkout/', views.checkout, name='checkout'),
+    path('checkout/place/', views.place_order, name='place_order'),
+    path('order/<str:order_id>/success/', views.order_success, name='order_success'),
+
+    # Manager auth
+    path('manager/login/', dash.manager_login, name='manager_login'),
+    path('manager/logout/', dash.manager_logout, name='manager_logout'),
+
+    # Dashboard
+    path('manager/dashboard/', dash.dashboard_home, name='dashboard'),
+    path('manager/orders/', dash.m_orders, name='m_orders'),
+    path('manager/orders/<int:pk>/', dash.m_order_detail, name='m_order_detail'),
+    path('manager/orders/<int:pk>/status/', dash.m_order_status, name='m_order_status'),
+    path('manager/offline-order/', dash.m_offline_order, name='m_offline_order'),
+    path('manager/receipt/<str:order_id>/', dash.m_receipt, name='m_receipt'),
+    path('manager/products/', dash.m_products, name='m_products'),
+    path('manager/products/add/', dash.m_product_form, name='m_product_add'),
+    path('manager/products/<int:pk>/edit/', dash.m_product_form, name='m_product_edit'),
+    path('manager/products/<int:pk>/delete/', dash.m_product_delete, name='m_product_delete'),
+    path('manager/products/<int:pk>/stock/', dash.m_product_stock, name='m_product_stock'),
+    path('manager/categories/', dash.m_categories, name='m_categories'),
+    path('manager/categories/add/', dash.m_category_form, name='m_category_add'),
+    path('manager/categories/<int:pk>/edit/', dash.m_category_form, name='m_category_edit'),
+    path('manager/categories/<int:pk>/delete/', dash.m_category_delete, name='m_category_delete'),
+    path('manager/inventory/', dash.m_inventory, name='m_inventory'),
+    path('manager/services/', dash.m_services, name='m_services'),
+    path('manager/services/add/', dash.m_service_form, name='m_service_add'),
+    path('manager/services/<int:pk>/edit/', dash.m_service_form, name='m_service_edit'),
+    path('manager/services/<int:pk>/delete/', dash.m_service_delete, name='m_service_delete'),
+    path('manager/services/<int:pk>/toggle/', dash.m_service_toggle, name='m_service_toggle'),
+    path('manager/bookings/', dash.m_bookings, name='m_bookings'),
+    path('manager/bookings/<int:pk>/status/', dash.m_booking_status, name='m_booking_status'),
+    path('manager/customers/', dash.m_customers, name='m_customers'),
+    path('manager/customers/<int:pk>/', dash.m_customer_detail, name='m_customer_detail'),
+    path('manager/workers/', dash.m_workers, name='m_workers'),
+    path('manager/workers/add/', dash.m_worker_form, name='m_worker_add'),
+    path('manager/workers/<int:pk>/edit/', dash.m_worker_form, name='m_worker_edit'),
+    path('manager/workers/<int:pk>/delete/', dash.m_worker_delete, name='m_worker_delete'),
+    path('manager/reviews/', dash.m_reviews, name='m_reviews'),
+    path('manager/reviews/add/', dash.m_review_form, name='m_review_add'),
+    path('manager/reviews/<int:pk>/edit/', dash.m_review_form, name='m_review_edit'),
+    path('manager/reviews/<int:pk>/delete/', dash.m_review_delete, name='m_review_delete'),
+    path('manager/offers/', dash.m_offers, name='m_offers'),
+    path('manager/offers/add/', dash.m_offer_form, name='m_offer_add'),
+    path('manager/offers/<int:pk>/edit/', dash.m_offer_form, name='m_offer_edit'),
+    path('manager/offers/<int:pk>/delete/', dash.m_offer_delete, name='m_offer_delete'),
+    path('manager/analytics/', dash.m_analytics, name='m_analytics'),
+    path('manager/revenue/', dash.m_revenue, name='m_revenue'),
+    path('manager/settings/', dash.m_settings, name='m_settings'),
+]

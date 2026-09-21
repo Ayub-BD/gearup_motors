@@ -1,0 +1,36 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Bookings</h2><p>Confirming emails the customer automatically.</p></div></div>
+<div class="toolbar">
+  <form class="search-box" method="get"><i class="bi bi-search"></i>
+    <input name="q" value="{{ q }}" placeholder="Search ID, name, phone, bike…">
+    <input type="hidden" name="status" value="{{ status }}"></form>
+  <div class="range-tabs">
+    <a class="{% if not status %}active{% endif %}" href="{% url 'm_bookings' %}">All</a>
+    {% for v, l in statuses %}<a class="{% if status == v %}active{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Booking ID</th><th>Customer</th><th>Bike</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Set status</th></tr></thead>
+    <tbody>{% for b in bookings %}
+      <tr>
+        <td data-label="Booking ID"><strong>{{ b.booking_id }}</strong></td>
+        <td data-label="Customer">{{ b.name }}<br><small class="muted">{{ b.phone }}</small></td>
+        <td data-label="Bike">{{ b.bike }}<br><small class="muted">{{ b.registration_number }}</small></td>
+        <td data-label="Service">{{ b.service|default:"—" }}</td>
+        <td data-label="Date">{{ b.booking_date|date:"d M Y" }}</td>
+        <td data-label="Time">{{ b.booking_time|time:"g:i A" }}</td>
+        <td data-label="Status"><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td>
+        <td data-label="Set status">
+          <form class="status-form" method="post" action="{% url 'm_booking_status' b.pk %}">
+            {% csrf_token %}
+            <select name="status">{% for v, l in statuses %}
+              <option value="{{ v }}" {% if b.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+            <button class="btn-solid btn-sm"><i class="bi bi-check-lg"></i></button>
+          </form></td>
+      </tr>
+    {% empty %}<tr><td colspan="8" class="td-empty">No bookings found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

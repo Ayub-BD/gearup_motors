@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#F9F9F9;padding:32px">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden">
+<div style="background:#111;color:#fff;padding:24px 32px"><h2 style="margin:0">GEAR UP <span style="color:#FF1E1E">MOTORS</span></h2></div>
+<div style="padding:32px">
+<h3 style="margin-top:0">Booking received — {{ booking.booking_id }}</h3>
+<p>Hi {{ booking.name }}, we've received your service booking. Our team will confirm your slot shortly.</p>
+<table style="width:100%;border-collapse:collapse">
+<tr><td style="padding:8px 0;color:#666">Bike</td><td style="text-align:right"><strong>{{ booking.bike }} ({{ booking.registration_number }})</strong></td></tr>
+<tr><td style="padding:8px 0;color:#666">Service</td><td style="text-align:right"><strong>{{ booking.service|default:"General Service" }}</strong></td></tr>
+<tr><td style="padding:8px 0;color:#666">Date & Time</td><td style="text-align:right"><strong>{{ booking.booking_date }} at {{ booking.booking_time }}</strong></td></tr>
+<tr><td style="padding:8px 0;color:#666">Status</td><td style="text-align:right"><strong>{{ booking.get_status_display }}</strong></td></tr>
+</table>
+<p style="color:#888;font-size:13px">Keep your Booking ID handy — quote it any time you contact us.</p>
+</div></div></body></html>

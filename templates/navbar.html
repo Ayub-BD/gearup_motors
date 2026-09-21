@@ -1,0 +1,27 @@
+<header class="nav-wrap" id="navWrap">
+  <nav class="nav container-wide">
+    <a href="{% url 'home' %}" class="brand">GEAR&nbsp;UP <em>MOTORS</em></a>
+    <ul class="nav-links" id="navLinks">
+      <li class="nav-close-row">
+        <button class="nav-close" id="navClose" type="button" aria-label="Close menu">
+          <i class="bi bi-x-lg"></i> Close
+        </button>
+      </li>
+      <li><a href="{% url 'home' %}">Home</a></li>
+      <li><a href="{% url 'shop' %}">Shop</a></li>
+      <li><a href="{% url 'services' %}">Services</a></li>
+      <li><a href="{% url 'about' %}">About</a></li>
+      <li><a href="{% url 'reviews' %}">Reviews</a></li>
+      <li><a href="{% url 'contact' %}">Contact</a></li>
+      <li class="nav-cta-mobile"><a class="btn btn-solid btn-sm" href="{% url 'book_service' %}">Book Service</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="icon-btn cart-btn" id="cartOpen" aria-label="Open cart">
+        <i class="bi bi-bag"></i><span class="cart-count" id="cartCount">0</span>
+      </button>
+      <a href="{% url 'book_service' %}" class="btn btn-solid btn-sm nav-book">Book Service</a>
+      <button class="icon-btn burger" id="navToggle" aria-label="Open menu"><i class="bi bi-list"></i></button>
+    </div>
+  </nav>
+</header>
+<div class="nav-overlay" id="navOverlay"></div>

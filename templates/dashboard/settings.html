@@ -1,0 +1,28 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head"><div><h2>Settings</h2><p>Business info feeds the public footer & contact pages.</p></div></div>
+<div class="two-col">
+  <div class="card form-card">
+    <div class="card-head"><h3>Business settings</h3></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="site">
+      {% for field in sform %}
+      <label class="field"><span>{{ field.label }}</span>{{ field }}
+        {% if field.errors %}<small class="form-error">{{ field.errors.0 }}</small>{% endif %}</label>
+      {% endfor %}
+      <button class="btn-solid btn-block" type="submit"><i class="bi bi-check-lg"></i> Save Settings</button>
+    </form>
+  </div>
+  <div class="card form-card">
+    <div class="card-head"><h3>Change manager password</h3></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">
+      <label class="field"><span>Current password</span>{{ pform.old_password }}
+        {% if pform.old_password.errors %}<small class="form-error">{{ pform.old_password.errors.0 }}</small>{% endif %}</label>
+      <label class="field"><span>New password</span>{{ pform.new_password1 }}
+        {% if pform.new_password1.errors %}<small class="form-error">{{ pform.new_password1.errors.0 }}</small>{% endif %}</label>
+      <label class="field"><span>Confirm new password</span>{{ pform.new_password2 }}
+        {% if pform.new_password2.errors %}<small class="form-error">{{ pform.new_password2.errors.0 }}</small>{% endif %}</label>
+      <button class="btn-solid btn-block" type="submit"><i class="bi bi-shield-lock"></i> Change Password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

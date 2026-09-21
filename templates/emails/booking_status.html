@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:32px;background:#F9F9F9;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:560px;margin:auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e9e9e9">
+
+  <div style="background:#111111;padding:24px 32px">
+    <h2 style="margin:0;color:#ffffff;font-size:22px;letter-spacing:1px">GEAR UP <span style="color:#FF1E1E">MOTORS</span></h2>
+  </div>
+
+  <div style="padding:32px">
+    <p style="margin:0 0 6px;color:#888888;font-size:12px;letter-spacing:2px;text-transform:uppercase">Booking update</p>
+    <h3 style="margin:0 0 8px;font-size:20px">Hi {{ booking.name }}, your booking is now
+      {% if booking.status == 'confirmed' %}<span style="color:#1a7f37">CONFIRMED</span>
+      {% elif booking.status == 'completed' %}<span style="color:#1a7f37">COMPLETED</span>
+      {% elif booking.status == 'rejected' %}<span style="color:#c01818">REJECTED</span>
+      {% elif booking.status == 'cancelled' %}<span style="color:#c01818">CANCELLED</span>
+      {% elif booking.status == 'rescheduled' %}<span style="color:#6d28d9">RESCHEDULED</span>
+      {% else %}{{ booking.get_status_display|upper }}{% endif %}
+    </h3>
+    <p style="margin:0 0 20px;color:#666666;font-size:14px">Booking ID: <strong style="color:#111111">{{ booking.booking_id }}</strong></p>
+
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr>
+        <td style="padding:10px 0;color:#888888;border-bottom:1px solid #eeeeee">Bike</td>
+        <td style="padding:10px 0;text-align:right;border-bottom:1px solid #eeeeee"><strong>{{ booking.bike }}</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;color:#888888;border-bottom:1px solid #eeeeee">Registration</td>
+        <td style="padding:10px 0;text-align:right;border-bottom:1px solid #eeeeee"><strong>{{ booking.registration_number }}</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;color:#888888;border-bottom:1px solid #eeeeee">Service</td>
+        <td style="padding:10px 0;text-align:right;border-bottom:1px solid #eeeeee"><strong>{{ booking.service|default:"General Service" }}</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;color:#888888;border-bottom:1px solid #eeeeee">Date</td>
+        <td style="padding:10px 0;text-align:right;border-bottom:1px solid #eeeeee"><strong>{{ booking.booking_date|date:"D, d M Y" }}</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;color:#888888;border-bottom:1px solid #eeeeee">Time</td>
+        <td style="padding:10px 0;text-align:right;border-bottom:1px solid #eeeeee"><strong>{{ booking.booking_time|time:"g:i A" }}</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;color:#888888">Status</td>
+        <td style="padding:10px 0;text-align:right"><strong>{{ booking.get_status_display }}</strong></td>
+      </tr>
+    </table>
+
+    {% if booking.status == 'confirmed' %}
+    <p style="background:#e5f6ea;border-radius:8px;padding:14px 16px;color:#1a7f37;font-size:14px;margin:20px 0 0"><strong>Your slot is locked in.</strong> Please arrive 10 minutes early with your bike papers.</p>
+    {% elif booking.status == 'rescheduled' %}
+    <p style="background:#efe8fd;border-radius:8px;padding:14px 16px;color:#6d28d9;font-size:14px;margin:20px 0 0"><strong>We've moved your slot.</strong> Check the new date &amp; time above — call us if it doesn't suit you.</p>
+    {% elif booking.status == 'rejected' or booking.status == 'cancelled' %}
+    <p style="background:#fde8e8;border-radius:8px;padding:14px 16px;color:#c01818;font-size:14px;margin:20px 0 0">Want to try another slot? Rebook any time on our website or give us a call.</p>
+    {% elif booking.status == 'completed' %}
+    <p style="background:#e5f6ea;border-radius:8px;padding:14px 16px;color:#1a7f37;font-size:14px;margin:20px 0 0"><strong>Your bike is ready!</strong> Thanks for riding with GEAR UP MOTORS.</p>
+    {% endif %}
+  </div>
+
+  <div style="background:#F9F9F9;padding:20px 32px;text-align:center;color:#888888;font-size:12px;line-height:1.7">
+    Questions? Just reply to this email or call the workshop.<br>
+    <strong style="color:#111111">GEAR UP MOTORS</strong> — Power Your Ride
+  </div>
+
+</div>
+</body>
+</html>
