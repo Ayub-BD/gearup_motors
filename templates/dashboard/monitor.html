@@ -1,0 +1,57 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>Work Monitor</h2><p>Daily attendance, hours and completed jobs — {{ today|date:"D, d M Y" }}</p></div>
+  <div class="stats-grid sm" style="margin:0">
+    <div class="stat-card" style="padding:.8rem 1rem"><div class="stat-icon"><i class="bi bi-people"></i></div>
+      <div><h3>{{ present_now }}</h3><p>working now</p></div></div>
+    <div class="stat-card" style="padding:.8rem 1rem"><div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+      <div><h3>{{ total_hours }}</h3><p>hours this month</p></div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Today's attendance</h3>
+    <span class="muted" style="font-size:.85rem">Tap Check In when a worker arrives, Check Out when they leave</span></div>
+  <div class="table-wrap"><table class="table stackable">
+    <thead><tr><th>Worker</th><th>Today</th><th>Jobs Today</th><th>Jobs Total</th><th>Days (month)</th><th>Hours (month)</th><th>Actions</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td data-label="Worker"><div class="cell-prod"><img src="{{ r.worker.photo_url }}" alt="">
+          <strong>{{ r.worker.name }}</strong><br><small class="muted">{{ r.worker.position }}</small></div></td>
+        <td data-label="Today">
+          {% if r.state == 'working' %}<span class="status-pill confirmed">Working · {{ r.times }}</span>
+          {% elif r.state == 'done' %}<span class="status-pill ready">Done · {{ r.times }}</span>
+          {% elif r.state == 'leave' %}<span class="status-pill rescheduled">On leave</span>
+          {% elif r.state == 'absent' %}<span class="status-pill cancelled">Absent</span>
+          {% else %}<span class="status-pill pending">Not checked in</span>{% endif %}</td>
+        <td data-label="Jobs Today"><strong>{{ r.jobs_today }}</strong></td>
+        <td data-label="Jobs Total"><strong>{{ r.jobs_total }}</strong></td>
+        <td data-label="Days">{{ r.days_month }}</td>
+        <td data-label="Hours"><strong>{{ r.hours_month }}</strong></td>
+        <td data-label="Actions" class="row-actions">
+          {% if not r.att or r.state == 'absent' or r.state == 'leave' %}
+          <form method="post" action="{% url 'm_attendance' %}">{% csrf_token %}
+            <input type="hidden" name="worker" value="{{ r.worker.pk }}">
+            <input type="hidden" name="action" value="in">
+            <button class="btn-solid btn-sm"><i class="bi bi-box-arrow-in-right"></i> Check In</button></form>
+          {% endif %}
+          {% if r.state == 'working' %}
+          <form method="post" action="{% url 'm_attendance' %}">{% csrf_token %}
+            <input type="hidden" name="worker" value="{{ r.worker.pk }}">
+            <input type="hidden" name="action" value="out">
+            <button class="btn-ghost-dark btn-sm"><i class="bi bi-box-arrow-right"></i> Check Out</button></form>
+          {% endif %}
+          {% if r.state != 'absent' %}
+          <form method="post" action="{% url 'm_attendance' %}">{% csrf_token %}
+            <input type="hidden" name="worker" value="{{ r.worker.pk }}">
+            <input type="hidden" name="action" value="absent">
+            <button class="btn-ghost-dark btn-sm" title="Mark absent"><i class="bi bi-x-circle"></i></button></form>
+          {% endif %}
+          <a class="btn-ghost-dark btn-sm" href="{% url 'm_worker_detail' r.worker.pk %}" title="Full record"><i class="bi bi-clock-history"></i></a>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="td-empty">No active workers — add workers first.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

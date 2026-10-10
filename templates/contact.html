@@ -9,14 +9,24 @@
   .flash-note.success { background: #e5f6ea; color: #166534; }
   .flash-note.error   { background: #fde8e8; color: #b91c1c; }
   .flash-note i { font-size: 1.1rem; }
+  .wa-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+             padding: 2.2rem; box-shadow: var(--shadow); }
+  .wa-head { display: flex; align-items: center; gap: 14px; margin-bottom: 1.4rem; }
+  .wa-head .wa-logo { width: 54px; height: 54px; border-radius: 14px; background: #25D366;
+                      color: #fff; display: grid; place-items: center; font-size: 1.6rem; }
+  .wa-head h3 { text-transform: uppercase; }
+  .wa-head p { color: var(--muted); font-size: .88rem; margin: 0; }
+  .wa-send { width: 100%; display: flex; justify-content: center; gap: 10px; align-items: center;
+             background: #25D366; color: #fff; font: 700 1rem var(--font-body);
+             padding: 16px 30px; border-radius: 999px; border: 0; cursor: pointer;
+             transition: transform .25s var(--ease), box-shadow .25s; }
+  .wa-send:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(37,211,102,.4); }
+  .wa-hint { text-align: center; color: var(--muted); font-size: .8rem; margin-top: .9rem; }
 </style>
 
 <section class="page-hero">
-  <div class="container">
-    <p class="kicker">Get in touch</p>
-    <h1>TALK TO <span>US.</span></h1>
-    <p class="page-hero-sub">Questions about parts, servicing or an order — we usually reply within one business day.</p>
-  </div>
+  <div class="container"><p class="kicker">Get in touch</p><h1>TALK TO <span>US.</span></h1>
+    <p class="page-hero-sub">Fastest reply is on WhatsApp — message us directly, we usually answer within minutes during workshop hours.</p></div>
 </section>
 
 <section class="section section-light">
@@ -25,7 +35,7 @@
     {% if messages %}
       {% for m in messages %}
       <div class="flash-note {{ m.tags }}">
-        {% if m.tags == 'error' %}<i class="bi bi-exclamation-triangle"></i>{% else %}<i class="bi bi-check-circle"></i>{% endif %}
+        <i class="bi bi-{% if m.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %}"></i>
         {{ m }}
       </div>
       {% endfor %}
@@ -38,40 +48,80 @@
         <ul>
           <li><i class="bi bi-geo-alt"></i><div><strong>Address</strong><span>{{ site.address }}</span></div></li>
           <li><i class="bi bi-telephone"></i><div><strong>Phone</strong><span>{{ site.phone }}</span></div></li>
-          <li><i class="bi bi-envelope"></i><div><strong>Email</strong><span>{{ site.email }}</span></div></li>
+          <li><i class="bi bi-whatsapp"></i><div><strong>WhatsApp</strong>
+            <span>{% if site.whatsapp_number %}{{ site.whatsapp_number }}{% else %}Give your complaints in our WhatsApp number{% endif %}</span></div></li>
           <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
         </ul>
-        <div class="map-box">
-          <i class="bi bi-geo-alt"></i>
-          <span>{{ site.address }}</span>
-        </div>
+
+           <a class="map-card" target="_blank" rel="noopener"
+           href="{% if site.map_latitude and site.map_longitude %}https://www.google.com/maps?q={{ site.map_latitude }},{{ site.map_longitude }}{% else %}https://www.google.com/maps?q={{ site.address|urlencode }}{% endif %}">
+          <span class="map-badge">
+            <svg width="30" height="30" viewBox="0 0 16 16" fill="#fff" aria-hidden="true">
+              <path d="M8 0a5 5 0 0 0-5 5c0 4.033 5 11 5 11s5-6.967 5-11a5 5 0 0 0-5-5zM8 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
+            </svg>
+          </span>
+          <span class="map-info">
+            <strong>Visit our workshop</strong>
+            <span class="map-address">{{ site.address }}</span>
+            <small>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/></svg>
+              {{ site.opening_hours }}
+            </small>
+          </span>
+          <span class="map-cta">Directions
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
+            </svg>
+          </span>
+        </a>
       </div>
 
-      <form class="contact-form" method="post" data-aos="fade-left">
-        {% csrf_token %}
-        <h3>Send us a message</h3>
-
-        <label>
-          <span class="f-label">Full Name *</span>
-          {{ form.name }}
+      <div class="wa-card" data-aos="fade-left">
+        <div class="wa-head">
+          <span class="wa-logo"><i class="bi bi-whatsapp"></i></span>
+          <div>
+            <h3>Message us on WhatsApp</h3>
+            <p>Complaints, questions, availability — straight to our phone.</p>
+          </div>
+        </div>
+        <form method="post" id="waForm">
+          {% csrf_token %}
+          <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+            <label>Leave empty {{ form.honeypot }}</label>
+          </div>
+          <label><span class="f-label">Your name *</span>{{ form.name }}</label>
           {% if form.name.errors %}<small class="form-error" style="text-align:left;">{{ form.name.errors.0 }}</small>{% endif %}
-        </label>
-
-        <label>
-          <span class="f-label">Email *</span>
-          {{ form.email }}
-          {% if form.email.errors %}<small class="form-error" style="text-align:left;">{{ form.email.errors.0 }}</small>{% endif %}
-        </label>
-
-        <label>
-          <span class="f-label">Message *</span>
-          {{ form.message }}
+          <label><span class="f-label">Your message *</span>{{ form.message }}</label>
           {% if form.message.errors %}<small class="form-error" style="text-align:left;">{{ form.message.errors.0 }}</small>{% endif %}
-        </label>
-
-        <button class="btn btn-solid btn-block" type="submit">Send Message <i class="bi bi-send"></i></button>
-      </form>
+          <button class="wa-send" type="submit">
+            <i class="bi bi-whatsapp"></i> Send via WhatsApp
+          </button>
+          <p class="wa-hint"><i class="bi bi-shield-check"></i>
+            Opens WhatsApp with your message pre-filled — just press Send there.
+            Nothing is stored on the website.</p>
+        </form>
+      </div>
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById('waForm');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = form.querySelector('[name=name]').value.trim();
+    var msg = form.querySelector('[name=message]').value.trim();
+    if (!name || !msg) { alert('Please fill your name and message.'); return; }
+    var text = 'Hello GEAR UP MOTORS! 👋\n\n' +
+               'My name is *' + name + '*.\n\n' + msg;
+    var num = '{{ site.whatsapp_number|default:"" }}'.replace(/[^0-9]/g, '');
+    if (num.charAt(0) === '0') num = '880' + num.substring(1);
+    if (!num) { alert('WhatsApp number is not configured yet.'); return; }
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank');
+  });
+})();
+</script>
 {% endblock %}

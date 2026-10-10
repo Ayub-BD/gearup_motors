@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from store.models import (Category, Customer, DailyRevenue, Offer, Order, OrderItem,
+from store.models import (Brand, Category, Customer, DailyRevenue, Offer, Order, OrderItem,
                           Product, Review, Service, ServiceBooking, SiteSettings, Worker)
 
 CATS = ['Engine Parts', 'Brake Parts', 'Tires', 'Helmets', 'Gloves', 'Riding Gear',
@@ -84,6 +84,14 @@ class Command(BaseCommand):
                           'description': f'Genuine GEAR UP MOTORS {name}. Built for riders '
                                          f'who expect more — tested on track and street.'})
             products.append(p)
+
+        brand_objs = []
+        for name in ['Hero', 'Yamaha', 'Bajaj', 'TVS', 'Royal Enfield']:
+            b, _ = Brand.objects.get_or_create(name=name)
+            brand_objs.append(b)
+        for i, p in enumerate(Product.objects.filter(brand__isnull=True)):
+            p.brand = brand_objs[i % len(brand_objs)]
+            p.save(update_fields=['brand'])
 
         services = []
         for name, icon, price, duration in SERVICES:

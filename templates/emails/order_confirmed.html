@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:auto;background:#ffffff;border:1px solid #e5e5e5">
+
+  <!-- Red brand banner -->
+  <tr>
+    <td style="background:#FF1E1E;padding:28px 32px;text-align:center">
+      <p style="margin:0;color:#ffffff;font-style:italic;font-size:15px;opacity:.95">Hello from GEAR UP MOTORS!</p>
+      <h1 style="margin:6px 0 0;color:#ffffff;font-size:30px;letter-spacing:.5px">Thanks for your order!</h1>
+    </td>
+  </tr>
+
+  <!-- Intro -->
+  <tr>
+    <td style="padding:28px 32px 8px">
+      <p style="margin:0;color:#333333;font-size:14px;line-height:1.7">
+        Hi there. Your recent order at <strong>GEAR UP MOTORS</strong> has been
+        <strong style="color:#1a7f37">CONFIRMED</strong>. Your order details are shown
+        below for your reference:
+      </p>
+    </td>
+  </tr>
+
+  <!-- Order number -->
+  <tr>
+    <td style="padding:16px 32px 20px">
+      <h2 style="margin:0;padding-bottom:10px;border-bottom:2px solid #111111;font-size:20px;color:#111111">
+        Order #{{ order.order_id }} <span style="font-weight:normal;color:#888888">({{ order.created_at|date:"F j, Y" }})</span>
+      </h2>
+    </td>
+  </tr>
+
+  <!-- Items table -->
+  <tr>
+    <td style="padding:0 32px">
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+        <tr>
+          <th align="left" style="border:1px solid #333333;padding:10px 12px;color:#111111">Product</th>
+          <th align="center" style="border:1px solid #333333;padding:10px 12px;color:#111111">Quantity</th>
+          <th align="right" style="border:1px solid #333333;padding:10px 12px;color:#111111">Price</th>
+        </tr>
+        {% for i in order.items.all %}
+        <tr>
+          <td style="border:1px solid #999999;padding:10px 12px;color:#333333">
+            <strong style="color:#111111">{{ i.product_name }}</strong><br>
+            <span style="color:#888888;font-size:12px">{{ i.price }}৳ × {{ i.quantity }}</span>
+          </td>
+          <td align="center" style="border:1px solid #999999;padding:10px 12px;color:#333333">{{ i.quantity }}</td>
+          <td align="right" style="border:1px solid #999999;padding:10px 12px;color:#333333;white-space:nowrap">{{ i.line_total|floatformat:0 }}৳</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td style="border:1px solid #999999;padding:10px 12px;color:#111111"><strong>Subtotal:</strong></td>
+          <td style="border:1px solid #999999;padding:10px 12px"></td>
+          <td align="right" style="border:1px solid #999999;padding:10px 12px;color:#111111;white-space:nowrap">{{ order.subtotal|floatformat:0 }}৳</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #999999;padding:10px 12px;color:#111111"><strong>Payment method:</strong></td>
+          <td style="border:1px solid #999999;padding:10px 12px"></td>
+          <td align="right" style="border:1px solid #999999;padding:10px 12px;color:#111111">
+            {% if order.source == 'online' %}Cash on Delivery (BDT){% else %}Cash — In-store (BDT){% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #333333;padding:12px;color:#111111"><strong style="font-size:15px">Total:</strong></td>
+          <td style="border:1px solid #333333;padding:12px"></td>
+          <td align="right" style="border:1px solid #333333;padding:12px;white-space:nowrap">
+            <strong style="color:#FF1E1E;font-size:18px">{{ order.total|floatformat:0 }}৳</strong>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- Billing address -->
+  <tr>
+    <td style="padding:28px 32px 12px">
+      <h2 style="margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid #111111;font-size:18px;color:#111111">Billing address</h2>
+      <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #dddddd;border-radius:6px">
+        <tr>
+          <td style="padding:16px 18px;color:#333333;font-size:14px;line-height:1.9">
+            <strong style="color:#111111;font-size:15px">{{ order.customer.name }}</strong><br>
+            <a href="tel:{{ order.customer.phone }}" style="color:#FF1E1E;text-decoration:underline">{{ order.customer.phone }}</a><br>
+            {{ order.customer.email }}<br>
+            {{ order.address|default:order.customer.address }}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- Footer -->
+  <tr>
+    <td style="padding:24px 32px 32px;text-align:center">
+      <p style="margin:0;color:#888888;font-size:12px;line-height:1.8">
+        Questions about this order? Reply to this email or call the workshop.<br>
+        <strong style="color:#111111">GEAR UP MOTORS</strong> — Power Your Ride
+      </p>
+    </td>
+  </tr>
+
+</table>
+</body>
+</html>

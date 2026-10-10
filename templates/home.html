@@ -6,12 +6,13 @@
 <!-- 1 · HERO -->
 <section class="hero" id="top">
   <div class="hero-bg">
-    <img src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=2000&auto=format&fit=crop"
-         onerror="this.src='https://picsum.photos/seed/gumhero/1920/1080'" alt="Motorcycle rider at night">
+    <img src="{% static 'img/hero.jpg' %}"
+         onerror="this.src='https://picsum.photos/seed/gumhero/1920/1080'"
+         alt="Motorcycle rider at night">
   </div>
   <div class="hero-overlay"></div>
   <div class="container hero-content">
-    <p class="hero-kicker anim-1">GEAR UP MOTORS</p>
+    <p class="hero-kicker anim-1">GEAR UP MOTO</p>
     <h1 class="hero-title"><span class="anim-2">POWER</span><span class="anim-3">YOUR <em>RIDE.</em></span></h1>
     <p class="hero-sub anim-4">Premium motorcycle parts, accessories and professional servicing built for riders who expect more.</p>
     <div class="hero-btns anim-5">
@@ -80,8 +81,7 @@
 <section class="section section-dark">
   <div class="container why-grid">
     <div class="why-media" data-aos="fade-right">
-      <img src="https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=1200&auto=format&fit=crop"
-           onerror="this.src='https://picsum.photos/seed/gumwhy/900/1100'" alt="Motorcycle detail">
+      <img src="{% static 'img/motorcycle-detail.jpg' %}" alt="Motorcycle detail">
       <div class="why-chip"><strong>{{ stats.2.value }}+</strong><span>Riders<br>trust us</span></div>
     </div>
     <div class="why-copy" data-aos="fade-left">
@@ -126,8 +126,7 @@
 <!-- 7 · WORKSHOP / EXPERIENCE -->
 <section class="experience">
   <div class="experience-bg">
-    <img src="https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?q=80&w=2000&auto=format&fit=crop"
-         onerror="this.src='https://picsum.photos/seed/gumshop/1920/900'" alt="Workshop">
+    <img src="{% static 'img/workshop.jpg' %}" alt="Workshop">
   </div>
   <div class="container experience-inner">
     <p class="kicker kicker-light" data-aos="fade-up">The Workshop</p>
@@ -143,16 +142,21 @@
       <p class="kicker">The Crew</p>
       <h2>EXPERT <span class="red">HANDS.</span></h2>
     </div>
-    <div class="team-grid">
-      {% for w in workers %}
-      <article class="team-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
-        <div class="team-photo"><img src="{{ w.photo_url }}" alt="{{ w.name }}"></div>
-        <h3>{{ w.name }}</h3>
-        <span class="team-pos">{{ w.position }}</span>
-        <p>{{ w.specialization }}</p>
-        <span class="team-exp"><i class="bi bi-award"></i> {{ w.experience_years }} yrs experience</span>
-      </article>
-      {% endfor %}
+        <div class="swiper team-swiper" data-aos="fade-up">
+      <div class="swiper-wrapper">
+        {% for w in workers %}
+        <div class="swiper-slide">
+          <article class="team-card">
+            <div class="team-photo"><img src="{{ w.photo_url }}" alt="{{ w.name }}"></div>
+            <h3>{{ w.name }}</h3>
+            <span class="team-pos">{{ w.position }}</span>
+            <p>{{ w.specialization }}</p>
+            <span class="team-exp"><i class="bi bi-award"></i> {{ w.experience_years }} yrs experience</span>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="swiper-pagination"></div>
     </div>
   </div>
 </section>
@@ -206,7 +210,7 @@
       <ul>
         <li><i class="bi bi-geo-alt"></i><div><strong>Address</strong><span>{{ site.address }}</span></div></li>
         <li><i class="bi bi-telephone"></i><div><strong>Phone</strong><span>{{ site.phone }}</span></div></li>
-        <li><i class="bi bi-envelope"></i><div><strong>Email</strong><span>{{ site.email }}</span></div></li>
+        <li><i class="bi bi-whatsapp"></i><div><strong>WhatsApp</strong><span>{{ site.whatsapp_number }}</span></div></li>
         <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
       </ul>
     </div>
@@ -227,5 +231,15 @@
   new Swiper('.review-swiper', {slidesPerView: 1, spaceBetween: 24, loop: true, autoplay: {delay: 4500},
     pagination: {el: '.swiper-pagination', clickable: true},
     breakpoints: {768: {slidesPerView: 2}, 1100: {slidesPerView: 3}}});
+  new Swiper('.team-swiper', {
+    slidesPerView: 1.2, spaceBetween: 18, loop: true,
+    autoplay: {delay: 3200, pauseOnMouseEnter: true},
+    pagination: {el: '.team-swiper .swiper-pagination', clickable: true},
+    breakpoints: {
+      640:  {slidesPerView: 2, spaceBetween: 18},
+      1000: {slidesPerView: 3, spaceBetween: 20},
+      1300: {slidesPerView: 4, spaceBetween: 20}
+    }
+  });
 </script>
 {% endblock %}

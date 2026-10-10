@@ -1,29 +1,40 @@
 import json
 import uuid
-from datetime import timedelta
-from decimal import Decimal
+from datetime import timedelta, time as dt_time
+from decimal import Decimal, InvalidOperation
 from functools import wraps
-from django.db import transaction, IntegrityError
+from urllib.parse import quote
 
 from django.contrib import messages
 from django.contrib.auth import (login as auth_login, logout as auth_logout,
                                  update_session_auth_hash)
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import Coalesce, TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import (CategoryForm, OfferForm, ProductForm, ReviewForm, ServiceForm,
-                    SiteSettingsForm, WorkerForm)
+                    SiteSettingsForm, SlotSettingsForm, WorkerForm)
 from .models import (Category, Customer, DailyRevenue, Offer, Order, OrderItem,
-                     Product, Review, Service, ServiceBooking, SiteSettings, Worker)
-from .utils import send_html_email
+                     Product, Review, Service, ServiceBooking, SiteSettings,
+                     SlotBlock, Worker)
+from .whatsapp import (booking_message, normalize_phone, order_message,
+                       phone_is_valid_bd, wa_link)
 
-ORDER_STATUS_EMAILS = {'confirmed', 'completed', 'cancelled', 'ready'}
+from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order, OrderItem,
+                     Product, Review, Service, ServiceBooking, SiteSettings,
+                     SlotBlock, Worker)
+from .forms import (BrandForm, CategoryForm, OfferForm, ProductForm, ReviewForm,
+                    ServiceForm, SiteSettingsForm, SlotSettingsForm, WorkerForm)
+
+from .models import (Attendance, Brand, Category, Customer, DailyRevenue, Offer,
+                     Order, OrderItem, Product, Review, Service, ServiceBooking,
+                     SiteSettings, SlotBlock, Worker)
 
 
 def manager_required(view):
@@ -42,6 +53,24 @@ def _safe_next(request, fallback, *args, **kwargs):
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
         return redirect(nxt)
     return redirect(fallback, *args, **kwargs)
+
+
+def axes_lockout(request, credentials, *args, **kwargs):
+    """Friendly page when manager login is locked after too many failures."""
+    return render(request, 'dashboard/login.html',
+                  {'form': AuthenticationForm(), 'locked_out': True}, status=403)
+
+
+# Statuses that trigger a WhatsApp message to the customer
+WHATSAPP_ORDER_STATUSES = {'confirmed', 'ready', 'completed', 'cancelled'}
+WHATSAPP_BOOKING_STATUSES = {'confirmed', 'rejected', 'rescheduled', 'completed', 'cancelled'}
+
+
+def _wa_web_url(phone, message):
+    """Direct WhatsApp Web link with the message pre-composed."""
+    num = normalize_phone(phone)
+    return (f'https://web.whatsapp.com/send?phone={num}'
+            f'&text={quote(message)}&type=phone_number&app_absent=0')
 
 
 # ---------------- Auth ----------------
@@ -182,8 +211,6 @@ def m_order_status(request, pk):
         DailyRevenue.record(today, order.total, 1)
         order.revenue_recorded = True
     if new == 'cancelled':
-        # Revenue was recorded on the day the order was COMPLETED — remove it
-        # from that day's record, not from today's.
         revenue_day = order.updated_at.date() if order.revenue_recorded else today
         if old == 'completed' and order.revenue_recorded:
             DailyRevenue.remove(revenue_day, order.total, 1)
@@ -195,19 +222,44 @@ def m_order_status(request, pk):
                     item.product.save(update_fields=['stock'])
             order.stock_restored = True
     order.save()
-    if new in ORDER_STATUS_EMAILS and old != new:
-        send_html_email(f'Order {order.order_id} — {order.get_status_display()}',
-                        order.customer.email, 'emails/order_status.html', {'order': order})
     messages.success(request, f'Order {order.order_id} marked as {order.get_status_display()}.')
+    if new != old and new in WHATSAPP_ORDER_STATUSES:
+        # Auto-open WhatsApp Web in the form's new tab — message pre-composed.
+        return redirect(_wa_web_url(order.customer.phone, order_message(order)))
     return _safe_next(request, 'm_order_detail', pk=pk)
 
 
+@manager_required
+def m_order_whatsapp(request, pk):
+    order = get_object_or_404(
+        Order.objects.select_related('customer').prefetch_related('items'), pk=pk)
+    phone = order.customer.phone
+    if request.method == 'POST':
+        new_phone = request.POST.get('phone', '').strip()
+        if new_phone:
+            order.customer.phone = new_phone
+            order.customer.save(update_fields=['phone'])
+            phone = new_phone
+            messages.success(request, 'Customer phone number updated.')
+    message = order_message(order)
+    normalized = normalize_phone(phone)
+    return render(request, 'dashboard/whatsapp.html', {
+        'dash_title': 'Send WhatsApp',
+        'title': f'Order {order.order_id}',
+        'customer_name': order.customer.name,
+        'phone': phone, 'normalized': normalized,
+        'phone_valid': phone_is_valid_bd(normalized),
+        'message': message, 'wa_url': wa_link(phone, message),
+        'web_url': _wa_web_url(phone, message),
+        'back_url': reverse('m_order_detail', args=[pk]),
+        'back_label': 'Back to order'})
+
+
 # ---------------- Offline POS + receipt ----------------
+
 @manager_required
 def m_offline_order(request):
     products = Product.objects.filter(stock__gt=0).order_by('name')
-    data = [{'id': p.id, 'name': p.name, 'price': float(p.final_price), 'stock': p.stock}
-            for p in products]
     if request.method == 'POST':
         try:
             items = json.loads(request.POST.get('items', '[]'))
@@ -233,7 +285,6 @@ def m_offline_order(request):
                                 email=email_norm, name=name, phone=phone,
                                 address='In-store purchase')
                         except IntegrityError:
-                            # Another request created the same customer a moment ago
                             customer = Customer.objects.filter(email__iexact=email_norm).first()
                             if customer is None:
                                 raise ValueError('Could not save the customer record.')
@@ -250,6 +301,12 @@ def m_offline_order(request):
                         qty = max(1, int(it.get('qty', 1)))
                     except (TypeError, ValueError):
                         qty = 1
+                    try:
+                        price = Decimal(str(it.get('price', '0')))
+                    except (TypeError, ValueError, InvalidOperation):
+                        price = Decimal('0')
+                    if price < 0:
+                        raise ValueError('Price cannot be negative.')
                     product = Product.objects.select_for_update().filter(pk=it.get('id')).first()
                     if not product:
                         raise ValueError('A selected product no longer exists.')
@@ -257,12 +314,10 @@ def m_offline_order(request):
                         raise ValueError(f'Only {product.stock} in stock for {product.name}.')
                     product.stock -= qty
                     product.save(update_fields=['stock'])
-                    # final_price = price minus the best running offer (price if none)
-                    final_price = product.final_price
                     OrderItem.objects.create(order=order, product=product,
                                              product_name=product.name,
-                                             price=final_price, quantity=qty)
-                    total += final_price * qty
+                                             price=price, quantity=qty)
+                    total += price * qty
                 order.subtotal = order.total = total
                 order.revenue_recorded = True
                 order.save()
@@ -270,36 +325,43 @@ def m_offline_order(request):
         except ValueError as exc:
             messages.error(request, str(exc))
             return redirect('m_offline_order')
-        if email:
-            send_html_email(f'Receipt — {order.order_id}', email,
-                            'emails/order_placed.html', {'order': order})
         messages.success(request, f'Offline order {order.order_id} created.')
         return redirect('m_receipt', order.order_id)
     return render(request, 'dashboard/offline_order.html', {
-        'dash_title': 'Create Offline Order', 'products_json': data})
+        'dash_title': 'Create Offline Order', 'products_list': products})
 
 
 @manager_required
 def m_receipt(request, order_id):
     order = get_object_or_404(Order.objects.select_related('customer').prefetch_related('items'),
                               order_id=order_id)
-    return render(request, 'dashboard/receipt.html', {'order': order})
+    message = order_message(order)
+    return render(request, 'dashboard/receipt.html', {
+        'order': order, 'site': SiteSettings.load(),
+        'wa_url': wa_link(order.customer.phone, message),
+        'web_url': _wa_web_url(order.customer.phone, message),
+        'wa_message': message})
 
 
 # ---------------- Products / Categories / Inventory ----------------
 
 @manager_required
 def m_products(request):
-    products = Product.objects.select_related('category')
+    products = Product.objects.select_related('category', 'brand')
     q = request.GET.get('q', '').strip()
     cat = request.GET.get('category', '')
+    brand = request.GET.get('brand', '')
     if q:
-        products = products.filter(Q(name__icontains=q) | Q(category__name__icontains=q))
+        products = products.filter(Q(name__icontains=q) | Q(category__name__icontains=q) |
+                                   Q(brand__name__icontains=q))
     if cat:
         products = products.filter(category__slug=cat)
+    if brand:
+        products = products.filter(brand__slug=brand)
     return render(request, 'dashboard/products.html', {
         'dash_title': 'Products', 'products': products[:300],
-        'categories': Category.objects.all(), 'q': q, 'cat': cat})
+        'categories': Category.objects.all(), 'brands': Brand.objects.all(),
+        'q': q, 'cat': cat, 'brand': brand})
 
 
 @manager_required
@@ -379,6 +441,45 @@ def m_category_delete(request, pk):
     messages.success(request, 'Category deleted.')
     return redirect('m_categories')
 
+# ---------------- Brands ----------------
+
+@manager_required
+def m_brands(request):
+    if request.method == 'POST':
+        form = BrandForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Brand added.')
+            return redirect('m_brands')
+    else:
+        form = BrandForm()
+    brands = Brand.objects.annotate(n=Count('products'))
+    return render(request, 'dashboard/brands.html', {
+        'dash_title': 'Brands', 'form': form, 'brands': brands})
+
+
+@manager_required
+def m_brand_form(request, pk):
+    instance = get_object_or_404(Brand, pk=pk)
+    if request.method == 'POST':
+        form = BrandForm(request.POST, request.FILES, instance=instance)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Brand updated.')
+            return redirect('m_brands')
+    else:
+        form = BrandForm(instance=instance)
+    return render(request, 'dashboard/dash_form.html', {
+        'dash_title': 'Edit Brand', 'form': form, 'cancel_url': 'm_brands',
+        'is_edit': True, 'preview_url': instance.logo.url if instance.logo else None})
+
+
+@manager_required
+@require_POST
+def m_brand_delete(request, pk):
+    get_object_or_404(Brand, pk=pk).delete()
+    messages.success(request, 'Brand deleted — its products remain, assign them a new brand.')
+    return redirect('m_brands')
 
 @manager_required
 def m_inventory(request):
@@ -394,8 +495,34 @@ def m_inventory(request):
               'low': Product.objects.filter(stock__gt=0,
                                             stock__lte=F('low_stock_threshold')).count(),
               'out': Product.objects.filter(stock=0).count()}
+
+    # ---- Inventory value for the WHOLE catalog (ignores the tab filter) ----
+    value_agg = Product.objects.aggregate(
+        units=Coalesce(Sum('stock'), 0),
+        value=Coalesce(Sum(ExpressionWrapper(F('price') * F('stock'),
+                                             output_field=DecimalField(max_digits=14,
+                                                                       decimal_places=2))),
+                       Decimal('0')))
+    # Sale value uses final_price (running offers applied) — computed here because
+    # the offer logic lives on the model. Running offers are fetched once.
+    running = list(Offer.running().prefetch_related('categories'))
+    sale = Decimal('0')
+    for p in Product.objects.only('price', 'stock'):
+        best = max((o for o in running if o.applies_to(p)),
+                   key=lambda o: o.discount_percent, default=None)
+        price = p.price
+        if best:
+            price = (p.price * Decimal(100 - best.discount_percent)
+                     / Decimal(100)).quantize(Decimal('0.01'))
+        sale += price * p.stock
+
+    totals = {'products': Product.objects.count(),
+              'units': value_agg['units'] or 0,
+              'value': value_agg['value'] or 0,
+              'sale': sale}
     return render(request, 'dashboard/inventory.html', {
-        'dash_title': 'Inventory', 'products': products[:300], 'f': f, 'counts': counts})
+        'dash_title': 'Inventory', 'products': products[:300], 'f': f,
+        'counts': counts, 'totals': totals})
 
 
 # ---------------- Services ----------------
@@ -446,7 +573,8 @@ def m_service_toggle(request, pk):
 
 @manager_required
 def m_bookings(request):
-    bookings = ServiceBooking.objects.select_related('service')
+    bookings = (ServiceBooking.objects.select_related('service')
+                .prefetch_related('assigned_workers'))
     status = request.GET.get('status', '')
     q = request.GET.get('q', '').strip()
     if status in dict(ServiceBooking.STATUS):
@@ -454,10 +582,17 @@ def m_bookings(request):
     if q:
         bookings = bookings.filter(Q(booking_id__icontains=q) | Q(name__icontains=q) |
                                    Q(phone__icontains=q) | Q(bike_brand__icontains=q))
+
+    # Workers currently on an active job (pending/confirmed/in_progress/ready)
+    busy_ids = set(Worker.objects.filter(
+        jobs__status__in=('pending', 'confirmed', 'in_progress', 'ready'))
+        .values_list('pk', flat=True))
+
     return render(request, 'dashboard/bookings.html', {
         'dash_title': 'Bookings', 'bookings': bookings[:300],
-        'status': status, 'q': q, 'statuses': ServiceBooking.STATUS})
-
+        'status': status, 'q': q, 'statuses': ServiceBooking.STATUS,
+        'workers': Worker.objects.filter(is_active=True),
+        'busy_ids': busy_ids})
 
 @manager_required
 @require_POST
@@ -470,22 +605,139 @@ def m_booking_status(request, pk):
     old = booking.status
     booking.status = new
     booking.save()
-    if new != old and new in ('confirmed', 'rejected', 'rescheduled', 'completed', 'cancelled'):
-        subject = f'Booking {booking.booking_id} — {booking.get_status_display()}'
-        send_html_email(subject, booking.email, 'emails/booking_status.html',
-                        {'booking': booking})
     messages.success(request,
-                     f'Booking {booking.booking_id} → {booking.get_status_display()}.'
-                     + (' Customer emailed.' if new == 'confirmed' else ''))
+                     f'Booking {booking.booking_id} → {booking.get_status_display()}.')
+    if new != old and new in WHATSAPP_BOOKING_STATUSES:
+        # Auto-open WhatsApp Web in the form's new tab — message pre-composed.
+        return redirect(_wa_web_url(booking.phone, booking_message(booking)))
     return redirect('m_bookings')
 
 
+@manager_required
+def m_booking_whatsapp(request, pk):
+    booking = get_object_or_404(ServiceBooking, pk=pk)
+    phone = booking.phone
+    if request.method == 'POST':
+        new_phone = request.POST.get('phone', '').strip()
+        if new_phone:
+            booking.phone = new_phone
+            booking.save(update_fields=['phone'])
+            phone = new_phone
+            messages.success(request, 'Booking phone number updated.')
+    message = booking_message(booking)
+    normalized = normalize_phone(phone)
+    return render(request, 'dashboard/whatsapp.html', {
+        'dash_title': 'Send WhatsApp',
+        'title': f'Booking {booking.booking_id}',
+        'customer_name': booking.name,
+        'phone': phone, 'normalized': normalized,
+        'phone_valid': phone_is_valid_bd(normalized),
+        'message': message, 'wa_url': wa_link(phone, message),
+        'web_url': _wa_web_url(phone, message),
+        'back_url': reverse('m_bookings'),
+        'back_label': 'Back to bookings'})
+
+
+# ---------------- Slot Management ----------------
+
+@manager_required
+def m_slots(request):
+    site = SiteSettings.load()
+    # First-run safety: a 00:00 closing time means "never configured" —
+    # seed sane defaults so the booking page never shows everything Closed.
+    if not site.close_time or site.close_time == dt_time(0, 0):
+        site.open_time = dt_time(9, 0)
+        site.close_time = dt_time(18, 0)
+        site.save(update_fields=['open_time', 'close_time'])
+    if request.method == 'POST':
+        form = SlotSettingsForm(request.POST, instance=site)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Saved — the booking page updates instantly.')
+            return redirect('m_slots')
+    else:
+        form = SlotSettingsForm(instance=site)
+
+    closed_set = [d.strip() for d in site.closed_days.split(',') if d.strip()]
+    day_names = {0: 'Monday', 1: 'Tuesday', 2: 'Wednesday', 3: 'Thursday',
+                 4: 'Friday', 5: 'Saturday', 6: 'Sunday'}
+    closed_names = [day_names[int(d)] for d in closed_set
+                    if d.isdigit() and int(d) in day_names]
+    duration_label = {30: '30 min', 45: '45 min', 60: '1 hour', 90: '90 min',
+                      120: '2 hours', 180: '3 hours'}.get(
+        site.service_duration_minutes, f'{site.service_duration_minutes} min')
+
+    # ---- Today's schedule, grouped Morning / Afternoon / Evening ----
+    today = timezone.localdate()
+    today_board = ServiceBooking.slot_board(today)
+    todays_bookings = (ServiceBooking.objects.filter(booking_date=today)
+                       .exclude(status__in=('cancelled', 'rejected'))
+                       .select_related('service').order_by('booking_time'))
+    by_time = {}
+    for b in todays_bookings:
+        by_time.setdefault(b.booking_time, []).append(b)
+
+    def period_of(t):
+        return 'Morning' if t.hour < 12 else ('Afternoon' if t.hour < 17 else 'Evening')
+
+    periods = []
+    for pname in ('Morning', 'Afternoon', 'Evening'):
+        slots = []
+        for s in today_board:
+            if period_of(s['time']) == pname:
+                slots.append({'time': s['time'], 'left': s['left'], 'full': s['full'],
+                              'blocked': s['blocked'],
+                              'bookings': by_time.get(s['time'], [])})
+        periods.append({'name': pname, 'slots': slots})
+
+    # ---- Week strip ----
+    week = []
+    for i in range(7):
+        d = today + timedelta(days=i)
+        board = ServiceBooking.slot_board(d)
+        booked = (ServiceBooking.objects.filter(booking_date=d)
+                  .exclude(status__in=('cancelled', 'rejected', 'completed')).count())
+        week.append({'date': d, 'is_today': i == 0, 'closed': not board,
+                     'booked': booked})
+
+    upcoming = (ServiceBooking.objects
+                .filter(booking_date__gt=today)
+                .exclude(status__in=('cancelled', 'rejected'))
+                .select_related('service').order_by('booking_date', 'booking_time')[:8])
+
+    return render(request, 'dashboard/slots.html', {
+        'dash_title': 'Slot Management', 'form': form, 'site': site,
+        'tables': site.total_tables, 'duration_label': duration_label,
+        'closed_names': closed_names, 'periods': periods,
+        'today_board': today_board,          # ← THE FIX (was missing)
+        'today_bookings': todays_bookings, 'week': week, 'upcoming': upcoming,
+        'today': today})
+
+@manager_required
+@require_POST
+def m_slot_block(request):
+    """One-click block/open a single slot from today's schedule."""
+    from django.utils.dateparse import parse_date, parse_time
+    day = parse_date(request.POST.get('date', '') or '')
+    tm = parse_time(request.POST.get('time', '') or '')
+    if not day or not tm:
+        messages.error(request, 'Invalid slot.')
+        return redirect('m_slots')
+    block, created = SlotBlock.objects.get_or_create(
+        date=day, time=tm, defaults={'reason': 'Blocked by manager'})
+    if created:
+        messages.success(request,
+                         f'{day.strftime("%a, %d %b")} {tm.strftime("%I:%M %p")} is now BLOCKED — '
+                         'customers can no longer book it.')
+    else:
+        block.delete()
+        messages.success(request,
+                         f'{day.strftime("%a, %d %b")} {tm.strftime("%I:%M %p")} is OPEN again.')
+    return redirect('m_slots')
 # ---------------- Customers ----------------
 
 @manager_required
 def m_customers(request):
-    # related_name is `orders` (NOT `order`) — plus distinct=True so the Sum()
-    # join doesn't inflate the order count.
     spent = Coalesce(Sum('orders__total', filter=~Q(orders__status='cancelled')),
                      Decimal('0'), output_field=DecimalField())
     customers = (Customer.objects
@@ -502,8 +754,6 @@ def m_customers(request):
 @manager_required
 def m_customer_detail(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
-    # Match bookings by email, or by phone (ignoring customers with empty phone
-    # so they don't accidentally match every booking with an empty phone).
     service_history = ServiceBooking.objects.filter(
         Q(email__iexact=customer.email) |
         (Q(phone=customer.phone) & ~Q(phone=''))
@@ -546,6 +796,126 @@ def m_worker_delete(request, pk):
     messages.success(request, 'Worker deleted.')
     return redirect('m_workers')
 
+# ---------------- Work Monitor ----------------
+
+def _hlabel(h):
+    return f'{int(h)}h {int(round((h % 1) * 60))}m' if h else '0h'
+
+
+@manager_required
+def m_monitor(request):
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    workers = Worker.objects.filter(is_active=True)
+
+    # Workers on an active job right now
+    busy_ids = set(Worker.objects.filter(
+        jobs__status__in=('pending', 'confirmed', 'in_progress', 'ready'))
+        .values_list('pk', flat=True))
+
+    att_today = {a.worker_id: a for a in
+                 Attendance.objects.filter(date=today).select_related('worker')}
+    jobs_today_raw = (ServiceBooking.objects
+                      .filter(booking_date=today, assigned_workers__isnull=False)
+                      .prefetch_related('assigned_workers'))
+    jobs_total_raw = (ServiceBooking.objects
+                      .filter(assigned_workers__isnull=False, status='completed')
+                      .prefetch_related('assigned_workers'))
+    jobs_today, jobs_total = {}, {}
+    for b in jobs_today_raw:
+        for w in b.assigned_workers.all():
+            jobs_today[w.pk] = jobs_today.get(w.pk, 0) + 1
+    for b in jobs_total_raw:
+        for w in b.assigned_workers.all():
+            jobs_total[w.pk] = jobs_total.get(w.pk, 0) + 1
+
+    days_month, hours_month = {}, {}
+    for a in Attendance.objects.filter(date__gte=month_start, status='present'):
+        days_month[a.worker_id] = days_month.get(a.worker_id, 0) + 1
+        if a.hours:
+            hours_month[a.worker_id] = hours_month.get(a.worker_id, 0) + a.hours
+
+    rows = []
+    for w in workers:
+        a = att_today.get(w.pk)
+        state = 'absent'
+        times = '—'
+        if a:
+            if a.status == 'present' and a.check_in and not a.check_out:
+                state = 'working'
+                times = f'since {a.check_in.strftime("%I:%M %p").lstrip("0")}'
+            elif a.status == 'present' and a.check_out:
+                state = 'done'
+                times = f'{a.check_in.strftime("%I:%M %p").lstrip("0")} – ' \
+                        f'{a.check_out.strftime("%I:%M %p").lstrip("0")}'
+            else:
+                state = a.status
+        rows.append({'worker': w, 'att': a, 'state': state, 'times': times,
+                     'jobs_today': jobs_today.get(w.pk, 0),
+                     'jobs_total': jobs_total.get(w.pk, 0),
+                     'days_month': days_month.get(w.pk, 0),
+                     'hours_month': _hlabel(hours_month.get(w.pk, 0))})
+
+    present_now = sum(1 for r in rows if r['state'] == 'working')
+    return render(request, 'dashboard/monitor.html', {
+        'dash_title': 'Work Monitor', 'rows': rows, 'today': today,
+        'present_now': present_now, 'busy_ids': busy_ids,
+        'total_hours': _hlabel(sum(hours_month.values()))})
+
+
+@manager_required
+@require_POST
+def m_attendance(request):
+    worker = get_object_or_404(Worker, pk=request.POST.get('worker'))
+    action = request.POST.get('action', '')
+    now_t = timezone.localtime().time().replace(second=0, microsecond=0)
+    att, _ = Attendance.objects.get_or_create(worker=worker, date=timezone.localdate())
+    if action == 'in':
+        att.check_in, att.check_out, att.status = now_t, None, 'present'
+        messages.success(request, f'{worker.name} checked IN at '
+                                  f'{now_t.strftime("%I:%M %p").lstrip("0")}.')
+    elif action == 'out':
+        att.check_out = now_t
+        messages.success(request, f'{worker.name} checked OUT at '
+                                  f'{now_t.strftime("%I:%M %p").lstrip("0")} — '
+                                  f'{att.hours_label} today.')
+    elif action in ('absent', 'leave'):
+        att.status = action
+        att.check_in = att.check_out = None
+        messages.success(request, f'{worker.name} marked as '
+                                  f'{"absent" if action == "absent" else "on leave"}.')
+    att.save()
+    return redirect('m_monitor')
+
+
+@manager_required
+def m_worker_detail(request, pk):
+    worker = get_object_or_404(Worker, pk=pk)
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    att = (Attendance.objects.filter(worker=worker, date__gte=month_start)
+           .order_by('-date'))
+    days_present = att.filter(status='present').count()
+    hours = sum(a.hours or 0 for a in att)
+    return render(request, 'dashboard/worker_detail.html', {
+        'dash_title': f'{worker.name} — Work Record', 'worker': worker,
+        'att': att, 'days_present': days_present, 'hours_label': _hlabel(hours),
+        'jobs_done': worker.jobs.filter(status='completed').count(),
+        'jobs_active': worker.jobs.exclude(
+            status__in=('cancelled', 'rejected', 'completed')).count(),
+        'jobs': worker.jobs.select_related('service')
+                     .order_by('-booking_date', '-booking_time')[:40]})
+
+
+@manager_required
+@require_POST
+def m_booking_assign(request, pk):
+    booking = get_object_or_404(ServiceBooking, pk=pk)
+    ids = request.POST.getlist('worker')          # multi-select → list of ids
+    booking.assigned_workers.set(Worker.objects.filter(pk__in=ids))
+    names = ', '.join(w.name for w in booking.assigned_workers.all()) or 'Unassigned'
+    messages.success(request, f'{booking.booking_id} team: {names}.')
+    return redirect(request.POST.get('next') or 'm_bookings')
 
 @manager_required
 def m_reviews(request):
@@ -610,6 +980,7 @@ def m_offer_delete(request, pk):
 
 
 # ---------------- Analytics / Revenue / Settings ----------------
+
 @manager_required
 def m_analytics(request):
     today = timezone.localdate()
@@ -628,7 +999,6 @@ def m_analytics(request):
         if not b['service__name']:
             b['service__name'] = 'Unassigned'
 
-    # ---- 12-month revenue trend, every month filled (0 when no sales) ----
     month_start = today.replace(day=1)
     for _ in range(11):
         month_start = (month_start - timedelta(days=1)).replace(day=1)
@@ -646,7 +1016,6 @@ def m_analytics(request):
                         'orders': row['orders'] if row else 0})
         cursor = (cursor + timedelta(days=32)).replace(day=1)
 
-    # ---- Manager-context numbers ----
     total_revenue = (Order.objects.exclude(status='cancelled')
                      .aggregate(t=Sum('total'))['t'] or 0)
     total_orders = Order.objects.count()
@@ -672,6 +1041,7 @@ def m_analytics(request):
         'bookings_by_service': bookings_by_service,
         'monthly': monthly, 'totals': totals})
 
+
 @manager_required
 def m_revenue(request):
     range_sel = request.GET.get('range', '30')
@@ -686,9 +1056,11 @@ def m_revenue(request):
         'records': records,
         'total_revenue': totals['revenue'] or 0, 'total_orders': totals['orders'] or 0})
 
+
 @manager_required
 def m_settings(request):
     site = SiteSettings.load()
+    sform = SiteSettingsForm(instance=site)   # always defined — no crash on password errors
     pform = PasswordChangeForm(request.user)
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -705,7 +1077,5 @@ def m_settings(request):
                 sform.save()
                 messages.success(request, 'Business settings saved.')
                 return redirect('m_settings')
-    else:
-        sform = SiteSettingsForm(instance=site)
     return render(request, 'dashboard/settings.html', {
         'dash_title': 'Settings', 'sform': sform, 'pform': pform})

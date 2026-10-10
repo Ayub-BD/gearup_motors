@@ -1,0 +1,132 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>Slot Management</h2><p>Today's workshop schedule and your booking rules.</p></div>
+  <div class="row-actions">
+    <button type="button" class="btn-solid" onclick="openRules()"><i class="bi bi-sliders"></i> Booking rules</button>
+    <a href="/book/" class="btn-ghost-dark" target="_blank"><i class="bi bi-box-arrow-up-right"></i> View booking page</a>
+  </div>
+</div>
+
+<div class="stats-grid sm">
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-bicycle"></i></div>
+    <div><h3>{{ tables }}</h3><p>bikes at a time</p>
+      <small>when full, that time shows "fully booked"</small></div></div>
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-stopwatch"></i></div>
+    <div><h3>{{ duration_label }}</h3><p>per service</p>
+      <small>the spot stays busy this whole time</small></div></div>
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+    <div><h3>{{ site.open_time|time:"g:i A" }} – {{ site.close_time|time:"g:i A" }}</h3><p>opening hours</p>
+      <small>{% if closed_names %}closed: {{ closed_names|join:", " }}{% else %}open every day{% endif %}</small></div></div>
+</div>
+
+<details class="rule-details" id="rulesBox">
+  <summary><i class="bi bi-sliders"></i> Booking rules — how many bikes, service length, hours, closed days
+    <small>(change any time, customers see it instantly)</small></summary>
+  <div class="rule-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="rule-grid">
+        <label class="field"><span class="q">{{ form.total_tables.label }}</span>{{ form.total_tables }}
+          <small class="why">{{ form.total_tables.help_text }}</small>
+          {% if form.total_tables.errors %}<small class="form-error">{{ form.total_tables.errors.0 }}</small>{% endif %}</label>
+        <label class="field"><span class="q">{{ form.service_duration_minutes.label }}</span>{{ form.service_duration_minutes }}</label>
+        <label class="field"><span class="q">{{ form.slot_interval_minutes.label }}</span>{{ form.slot_interval_minutes }}</label>
+        <label class="field"><span class="q">{{ form.open_time.label }}</span>{{ form.open_time }}</label>
+        <label class="field"><span class="q">{{ form.close_time.label }}</span>{{ form.close_time }}</label>
+      </div>
+      <div class="field"><span class="q">{{ form.closed_day_choices.label }}</span>{{ form.closed_day_choices }}</div>
+      <button class="btn-solid" type="submit"><i class="bi bi-check-lg"></i> Save rules</button>
+    </form>
+  </div>
+</details>
+
+<div class="card sched-card">
+  <div class="card-head">
+    <h3>Today's schedule <span class="tag">{{ today|date:"D, d M" }}</span></h3>
+    <span class="sched-count"><i class="bi bi-bicycle"></i> {{ today_bookings|length }} bike{{ today_bookings|length|pluralize }} booked today</span>
+  </div>
+
+  {% if not today_board %}
+  <div class="closed-banner">
+    <i class="bi bi-calendar-x"></i>
+    <div><strong>Today is a closed day.</strong>
+      <span>No slots are shown to customers. To open today, click Booking rules above and untick it under "Days we are closed".</span></div>
+  </div>
+  {% else %}
+  <div class="sched-grid">
+    {% for p in periods %}
+    <div class="sched-col period-{{ p.name|lower }}">
+      <h4><span class="period-dot"></span>{{ p.name }}</h4>
+      {% for s in p.slots %}
+      <div class="sched-slot {% if s.blocked %}is-blocked{% elif s.full %}is-full{% elif s.left <= 2 %}is-low{% endif %}">
+        <div class="ss-head">
+          <strong class="ss-time">{{ s.time|time:"g:i A" }}</strong>
+          <span class="ss-free">{% if s.blocked %}Blocked{% elif s.full %}Full{% else %}{{ s.left }} free{% endif %}</span>
+          <form method="post" action="{% url 'm_slot_block' %}">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+            <input type="hidden" name="time" value="{{ s.time|date:'H:i' }}">
+            <button type="submit" class="ss-block" title="{% if s.blocked %}Open this slot again{% else %}Block this slot (lunch, reserved work){% endif %}">
+              <i class="bi {% if s.blocked %}bi-unlock{% else %}bi-slash-circle{% endif %}"></i>
+              {% if s.blocked %}Open{% else %}Block{% endif %}
+            </button>
+          </form>
+        </div>
+        {% for b in s.bookings %}
+        <div class="ss-booking">
+          <span class="ss-name"><i class="bi bi-person-circle"></i> {{ b.name }} <small class="muted">{{ b.bike }}</small></span>
+          <span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span>
+        </div>
+        {% endfor %}
+        {% if not s.bookings %}<div class="ss-empty">No bookings yet</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <p class="sched-tip"><i class="bi bi-lightbulb"></i>
+    <strong>Block</strong> a slot for lunch breaks or reserved work — customers won't see it.
+    When a bike is done, open <a class="link" href="{% url 'm_bookings' %}">Bookings</a> and mark it
+    <strong>Completed</strong> — its spot frees up immediately.</p>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>This week</h3></div>
+  <div class="week-strip">
+    {% for w in week %}
+    <div class="ws-chip {% if w.closed %}is-closed{% endif %} {% if w.is_today %}is-today{% endif %}">
+      <strong>{% if w.is_today %}Today{% else %}{{ w.date|date:"D" }}{% endif %}</strong>
+      <small>{{ w.date|date:"d M" }}</small>
+      <span>{% if w.closed %}Closed{% else %}{{ w.booked }} booked{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Upcoming bookings</h3><a class="link" href="{% url 'm_bookings' %}">All bookings</a></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>When</th><th>Customer</th><th>Bike</th><th>Service</th></tr></thead>
+    <tbody>{% for b in upcoming %}
+      <tr><td>{{ b.booking_date|date:"D, d M" }} · {{ b.booking_time|time:"g:i A" }} – {{ b.end_time|time:"g:i A" }}</td>
+        <td>{{ b.name }}</td><td>{{ b.bike }}</td><td>{{ b.service|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="td-empty">No upcoming bookings.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openRules() {
+    var box = document.getElementById('rulesBox');
+    box.open = true;
+    box.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+</script>
+{% endblock %}

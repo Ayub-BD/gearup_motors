@@ -2,11 +2,29 @@
 {% load gum_tags %}
 {% block title %}Order Confirmed — GEAR UP MOTORS{% endblock %}
 {% block content %}
+<style>
+  .wa-notice { display: flex; gap: 14px; align-items: flex-start; text-align: left;
+    background: #fff; border: 1.5px solid #bfe6cb; border-left: 5px solid #25D366;
+    border-radius: 12px; padding: 1.1rem 1.3rem; margin: 0 0 1.6rem; }
+  .wa-notice i { color: #25D366; font-size: 1.5rem; margin-top: 2px; }
+  .wa-notice strong { display: block; font-family: var(--font-head); margin-bottom: 2px; }
+  .wa-notice span { color: var(--muted); font-size: .92rem; }
+</style>
 <section class="section">
   <div class="container success-box" data-aos="zoom-in">
     <div class="success-icon"><i class="bi bi-check-lg"></i></div>
-    <h1>ORDER <span>CONFIRMED.</span></h1>
-    <p class="success-sub">Thanks {{ order.customer.name }} — a confirmation email is on its way to {{ order.customer.email }}.</p>
+    <h1>ORDER <span>PLACED.</span></h1>
+    <p class="success-sub">Thanks {{ order.customer.name }} — your order <strong>{{ order.order_id }}</strong> has been received.</p>
+
+    <div class="wa-notice">
+      <i class="bi bi-whatsapp"></i>
+      <div>
+        <strong>WhatsApp confirmation is coming 📱</strong>
+        <span>Our team will confirm your order shortly — the confirmation with your order
+        number, items and total will arrive on <strong>WhatsApp: {{ order.customer.phone }}</strong>.</span>
+      </div>
+    </div>
+
     <div class="success-card">
       <div><span>Order ID</span><strong>{{ order.order_id }}</strong></div>
       <div><span>Total</span><strong>{{ order.total|taka }}</strong></div>

@@ -1,4 +1,4 @@
-/* GEAR UP MOTORS — manager dashboard */
+/* GEAR UP MOTORS - manager dashboard (v6) */
 (function () {
   // Mobile sidebar drawer
   const side = document.getElementById('side');
@@ -10,7 +10,7 @@
     side.classList.remove('open'); overlay.classList.remove('open');
   });
 
-  // Animated counters on dashboard cards
+  // Animated counters
   const animate = el => {
     const target = parseInt(el.dataset.count || '0', 10);
     const t0 = performance.now(), dur = 1200;
@@ -23,17 +23,17 @@
   };
   document.querySelectorAll('.count').forEach(el => animate(el));
 
-  // Shared revenue chart builder (dashboard home + revenue page)
+  // Revenue chart (dashboard home + revenue page)
   window.initRevenueChart = (canvasId, data) => {
     const ctx = document.getElementById(canvasId);
     if (!ctx || !window.Chart) return;
-    const red = '#FF1E1E';
+    const TK = '\u09F3';   // Taka sign, encoding-proof
     new Chart(ctx, {
       type: 'line',
       data: {labels: data.labels || [], datasets: [
-        {label: 'Revenue ৳', data: data.revenue || [], borderColor: red,
+        {label: 'Revenue ' + TK, data: data.revenue || [], borderColor: '#FF1E1E',
          backgroundColor: 'rgba(255,30,30,.09)', fill: true, tension: .42,
-         borderWidth: 3, pointRadius: 4, pointBackgroundColor: red},
+         borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#FF1E1E'},
         {label: 'Orders', data: data.orders || [], borderColor: '#111111',
          backgroundColor: 'transparent', tension: .42, borderWidth: 2,
          borderDash: [6, 5], pointRadius: 3, yAxisID: 'y1'}
@@ -43,7 +43,7 @@
         plugins: {legend: {labels: {usePointStyle: true, boxWidth: 8}}},
         scales: {
           y: {beginAtZero: true, grid: {color: '#f0f0f0'},
-              ticks: {callback: v => '৳' + v.toLocaleString('en-US')}},
+              ticks: {callback: v => TK + v.toLocaleString('en-US')}},
           y1: {beginAtZero: true, position: 'right', grid: {drawOnChartArea: false},
                ticks: {precision: 0}}
         }
@@ -51,59 +51,73 @@
     });
   };
 
-  // ---- Offline POS ----
-  window.initPOS = (dataElId) => {
-    const dataEl = document.getElementById(dataElId);
-    if (!dataEl) return;
-    const products = JSON.parse(dataEl.textContent);
-    let lines = [];
-    const fmt = n => '৳' + n.toLocaleString('en-US');
+  // ---- Offline POS (server-rendered grid; JS handles clicks + cart) ----
+  window.initPOS = () => {
     const grid = document.getElementById('posProducts');
     const linesEl = document.getElementById('posLines');
     const search = document.getElementById('posSearch');
+    if (!grid || !linesEl) return;
+    if (grid.dataset.posInit) return;      // double-run guard
+    grid.dataset.posInit = '1';
 
-    const renderProducts = (q = '') => {
-      const ql = q.toLowerCase();
-      grid.innerHTML = products.filter(p =>
-        p.name.toLowerCase().includes(ql)).map(p => `
-        <button type="button" class="pos-prod" data-add="${p.id}">
-          <strong>${p.name}</strong>
-          <span>${fmt(p.price)}</span><small>${p.stock} in stock</small>
-        </button>`).join('') || '<p class="muted">No products match.</p>';
-    };
-    const renderLines = () => {
-      let subtotal = 0, count = 0;
-      linesEl.innerHTML = lines.map(l => {
-        subtotal += l.price * l.qty; count += l.qty;
-        return `<div class="pos-line">
-          <div><strong>${l.name}</strong><span>${fmt(l.price)} × ${l.qty}</span></div>
-          <div class="pos-line-right"><strong>${fmt(l.price * l.qty)}</strong>
-            <button type="button" data-minus="${l.id}">−</button>
-            <button type="button" data-plus="${l.id}">+</button>
-            <button type="button" class="danger" data-del="${l.id}"><i class="bi bi-trash"></i></button>
-          </div></div>`;
-      }).join('') || '<p class="muted">Click products on the left to add them.</p>';
+    const TK = '\u09F3';
+    const fmt = n => TK + Number(n || 0).toLocaleString('en-US');
+    let lines = [];
+
+    const updateTotals = () => {
+      let subtotal = 0, count = 0, missing = [];
+      lines.forEach(l => {
+        count += l.qty;
+        if (l.price === '' || l.price === null) { missing.push(l.name); return; }
+        subtotal += Number(l.price) * l.qty;
+      });
       document.getElementById('posSubtotal').textContent = fmt(subtotal);
       document.getElementById('posTotal').textContent = fmt(subtotal);
       document.getElementById('posCount').textContent = count + (count === 1 ? ' item' : ' items');
       document.getElementById('posItemsInput').value =
-        JSON.stringify(lines.map(l => ({id: l.id, qty: l.qty})));
+        JSON.stringify(lines.map(l => ({id: l.id, qty: l.qty, price: l.price})));
+      return missing;
     };
-    const addLine = id => {
-      const p = products.find(x => x.id === id); if (!p) return;
+
+    const renderLines = () => {
+      linesEl.innerHTML = lines.map(l => `
+        <div class="pos-line">
+          <div><strong>${l.name}</strong></div>
+          <div class="pos-line-right">
+            <input type="number" min="0" step="1" placeholder="price"
+                   class="pos-price" data-id="${l.id}" value="${l.price}"
+                   style="width:100px;margin:0;padding:7px 10px;text-align:right;">
+            <button type="button" data-minus="${l.id}">-</button>
+            <button type="button" data-plus="${l.id}">+</button>
+            <button type="button" class="danger" data-del="${l.id}">x</button>
+          </div>
+        </div>`).join('') ||
+        '<p class="muted">Click products on the left to add them, then set each price.</p>';
+      updateTotals();
+    };
+
+    const addLine = (id, name, stock) => {
       const line = lines.find(l => l.id === id);
-      if (line) { if (line.qty < p.stock) line.qty++; else alert('No more stock for ' + p.name); }
-      else lines.push({id: p.id, name: p.name, price: p.price, qty: 1});
+      if (line) {
+        if (line.qty < stock) line.qty++;
+        else alert('No more stock for ' + name);
+      } else {
+        lines.push({id: id, name: name, qty: 1, price: ''});
+      }
       renderLines();
     };
+
     grid.addEventListener('click', e => {
-      const btn = e.target.closest('[data-add]');
-      if (btn) addLine(+btn.dataset.add);
+      const btn = e.target.closest('.pos-prod');
+      if (btn) addLine(+btn.dataset.id, btn.dataset.name, +btn.dataset.stock);
     });
     linesEl.addEventListener('click', e => {
       const plus = e.target.closest('[data-plus]'), minus = e.target.closest('[data-minus]'),
             del = e.target.closest('[data-del]');
-      if (plus) addLine(+plus.dataset.plus);
+      if (plus) {
+        const line = lines.find(l => l.id === +plus.dataset.plus);
+        if (line) addLine(line.id, line.name, 9999);
+      }
       if (minus) {
         const line = lines.find(l => l.id === +minus.dataset.minus);
         if (line && --line.qty <= 0) lines = lines.filter(l => l !== line);
@@ -111,10 +125,28 @@
       }
       if (del) { lines = lines.filter(l => l.id !== +del.dataset.del); renderLines(); }
     });
-    search?.addEventListener('input', () => renderProducts(search.value));
-    document.getElementById('posForm')?.addEventListener('submit', () => {
-      if (!lines.length) { e.preventDefault(); alert('Add at least one product.'); }
+    linesEl.addEventListener('input', e => {
+      if (e.target.matches('.pos-price')) {
+        const line = lines.find(l => l.id === +e.target.dataset.id);
+        if (line) { line.price = e.target.value; updateTotals(); }
+      }
     });
-    renderProducts(); renderLines();
+    search?.addEventListener('input', () => {
+      const q = search.value.toLowerCase();
+      grid.querySelectorAll('.pos-prod').forEach(b => {
+        b.style.display = b.dataset.name.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+    document.getElementById('posForm')?.addEventListener('submit', e => {
+      if (!lines.length) { e.preventDefault(); alert('Add at least one product.'); return; }
+      const missing = lines.filter(l => l.price === '' || l.price === null);
+      if (missing.length) {
+        e.preventDefault();
+        alert('Set a price for: ' + missing.map(l => l.name).join(', '));
+      }
+    });
+    renderLines();
   };
+
+  window.initPOS();
 })();

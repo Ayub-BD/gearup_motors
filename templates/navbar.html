@@ -1,6 +1,11 @@
+{% load static %}
 <header class="nav-wrap" id="navWrap">
   <nav class="nav container-wide">
-    <a href="{% url 'home' %}" class="brand">GEAR&nbsp;UP <em>MOTORS</em></a>
+       <a href="{% url 'home' %}" class="brand">
+      <img src="{% static 'img/logo.png' %}?v=3" alt="GEAR UP MOTORS"
+           style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:12px;padding:3px;box-shadow:0 2px 8px rgba(17,17,17,.2);flex-shrink:0;">
+      <span class="brand-text">GEAR&nbsp;UP <em>MOTO</em></span>
+    </a>
     <ul class="nav-links" id="navLinks">
       <li class="nav-close-row">
         <button class="nav-close" id="navClose" type="button" aria-label="Close menu">
@@ -16,9 +21,9 @@
       <li class="nav-cta-mobile"><a class="btn btn-solid btn-sm" href="{% url 'book_service' %}">Book Service</a></li>
     </ul>
     <div class="nav-actions">
-      <button class="icon-btn cart-btn" id="cartOpen" aria-label="Open cart">
+        <!-- <button class="icon-btn cart-btn" id="cartOpen" aria-label="Open cart">
         <i class="bi bi-bag"></i><span class="cart-count" id="cartCount">0</span>
-      </button>
+      </button> -->
       <a href="{% url 'book_service' %}" class="btn btn-solid btn-sm nav-book">Book Service</a>
       <button class="icon-btn burger" id="navToggle" aria-label="Open menu"><i class="bi bi-list"></i></button>
     </div>

@@ -3,31 +3,19 @@
   <a class="p-media" href="{% url 'product_detail' product.slug %}">
     <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
     {% if product.badge != 'none' %}<span class="p-badge {{ product.badge }}">{{ product.badge|title }}</span>{% endif %}
-    {% if product.total_discount_percent %}<span class="p-badge sale">-{{ product.total_discount_percent }}%</span>{% endif %}
-    {% if not product.in_stock %}<span class="p-badge out">Out of Stock</span>{% endif %}
     <span class="p-quick">View Details <i class="bi bi-arrow-right"></i></span>
   </a>
   <div class="p-body">
+    {% if product.brand %}<span class="p-brand">{{ product.brand.name }}</span>{% endif %}
     <span class="p-cat">{{ product.category.name }}</span>
     <h3 class="p-name"><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
     <div class="p-stars">
       {% for s in product.rating|star_list %}<i class="bi bi-star{% if s %}-fill{% endif %}"></i>{% endfor %}
       <small>({{ product.reviews_count }})</small>
     </div>
-    <div class="p-foot">
-      <div class="p-price"><strong>{{ product.final_price|taka }}</strong>
-        {% if product.total_discount_percent %}<s>{{ product.display_old_price|taka }}</s>{% endif %}</div>
-      <span class="p-stock {% if product.in_stock %}ok{% else %}no{% endif %}">
-        {% if product.in_stock %}{{ product.stock }} in stock{% else %}Out of stock{% endif %}</span>
-    </div>
     <div class="p-actions">
-      <button class="btn btn-solid btn-sm js-add" data-id="{{ product.id }}"
-              data-name="{{ product.name }}" data-price="{{ product.final_price }}"
-              {% if not product.in_stock %}disabled{% endif %}>
-        <i class="bi bi-bag-plus"></i> Add to Cart</button>
-      <a class="btn btn-dark btn-sm js-buy" href="{% url 'checkout' %}" data-id="{{ product.id }}"
-         data-name="{{ product.name }}" data-price="{{ product.final_price }}"
-         {% if not product.in_stock %}aria-disabled="true" onclick="return false"{% endif %}>Buy Now</a>
+      <a class="btn btn-dark btn-sm" href="{% url 'product_detail' product.slug %}">
+        <i class="bi bi-info-circle"></i> View Details</a>
     </div>
   </div>
 </article>

@@ -1,12 +1,34 @@
 {% extends 'dashboard/base.html' %}
 {% block dash %}
-<div class="page-head"><div><h2>Inventory</h2><p>Live stock levels across the catalog.</p></div></div>
+<div class="page-head">
+  <div><h2>Inventory</h2><p>Live stock levels and the total value of your inventory.</p></div></div>
+
+<div class="stats-grid sm">
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+    <div><h3>{{ totals.products }}</h3><p>Total Products</p>
+      <small>in the whole catalog</small></div></div>
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-boxes"></i></div>
+    <div><h3><span class="count" data-count="{{ totals.units }}">0</span></h3><p>Units in Stock</p>
+      <small>total pieces on the shelf</small></div></div>
+  <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+    <div><h3>৳{{ totals.value|floatformat:0 }}</h3><p>Inventory Value</p>
+      <small>every product: price × stock</small></div></div>
+  <!-- <div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-tags"></i></div>
+    <div><h3>৳{{ totals.sale|floatformat:0 }}</h3><p>Sale Value</p>
+      <small>what the stock sells for at today's offer prices</small></div></div> -->
+</div>
+
 <div class="range-tabs mb">
   <a class="{% if not f %}active{% endif %}" href="{% url 'm_inventory' %}">All</a>
   <a class="{% if f == 'in' %}active{% endif %}" href="?f=in">In Stock ({{ counts.in }})</a>
   <a class="{% if f == 'low' %}active{% endif %}" href="?f=low">Low Stock ({{ counts.low }})</a>
   <a class="{% if f == 'out' %}active{% endif %}" href="?f=out">Out of Stock ({{ counts.out }})</a>
 </div>
+
 <div class="card">
   <div class="table-wrap"><table class="table stackable">
     <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>State</th><th></th></tr></thead>

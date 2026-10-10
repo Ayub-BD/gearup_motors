@@ -1,34 +1,150 @@
 {% extends 'base.html' %}
-{% block title %}Book a Service — GEAR UP MOTORS{% endblock %}
+{% block title %}Book a Service - GEAR UP MOTORS{% endblock %}
 {% block content %}
+<style>
+  .f-label { display: block; font: 600 .78rem var(--font-body); letter-spacing: .06em;
+             text-transform: uppercase; color: var(--muted); margin: .4rem 0 .6rem; }
+  .hidden { display: none !important; }
+  .day-chips { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .day-chip { border: 1.5px solid var(--line); background: #fff; border-radius: 12px;
+              padding: .6rem .9rem; cursor: pointer; text-align: center;
+              font-family: var(--font-body); transition: all .2s; }
+  .day-chip strong { display: block; font-size: .85rem; }
+  .day-chip small { color: var(--muted); font-size: .72rem; }
+  .day-chip.active { border-color: var(--red); background: #fff0f0; }
+  .day-chip.active small { color: var(--red); font-weight: 700; }
+  .day-chip.is-closed small, .day-chip.is-full small { color: var(--red); }
+  .slot-period { font: 700 .8rem var(--font-body); letter-spacing: .08em;
+                 text-transform: uppercase; color: var(--muted);
+                 grid-column: 1 / -1; margin: .8rem 0 .2rem;
+                 display: flex; align-items: center; gap: 10px; }
+  .slot-period::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+               gap: .6rem; margin-bottom: 1.2rem; }
+  .slot { position: relative; border: 1.5px solid var(--line); background: #fff;
+          border-radius: 12px; padding: .7rem .5rem; text-align: center; cursor: pointer;
+          transition: all .2s; display: block; }
+  .slot input { position: absolute; opacity: 0; pointer-events: none; }
+  .slot:hover { border-color: var(--red); }
+  .slot:has(input:checked) { border-color: var(--red); background: #fff0f0;
+                             box-shadow: 0 0 0 3px rgba(255,30,30,.12); }
+  .slot-time { display: block; font: 700 .88rem var(--font-body); }
+  .slot input:checked + .slot-time { color: var(--red); }
+  .slot-left { display: block; font-size: .72rem; color: #1a7f37; font-weight: 600; margin-top: 2px; }
+  .slot.is-full { opacity: .5; cursor: not-allowed; background: var(--light); }
+  .slot.is-full .slot-left { color: var(--red); }
+  .slot-note { display: flex; gap: 8px; align-items: flex-start; color: var(--muted);
+               font-size: .82rem; margin-bottom: 1rem; }
+  .next-free { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center;
+               background: #fff4e5; border: 1px solid #ffd699; color: #8a5200;
+               border-radius: 10px; padding: .7rem .9rem; font-size: .85rem;
+               font-weight: 600; margin: 0; }
+</style>
+
 <section class="page-hero">
   <div class="container"><p class="kicker">No account needed</p><h1>BOOK A<br><span>SERVICE.</span></h1>
-  <p class="page-hero-sub">Pick your slot — confirmation lands in your inbox.</p></div>
+  <p class="page-hero-sub">Pick a day, pick a starting time - confirmation lands on your WhatsApp.</p></div>
 </section>
 <section class="section section-light">
   <div class="container booking-grid">
-    <form class="booking-form" method="post" data-aos="fade-right">
+    <form class="booking-form" method="post">
       {% csrf_token %}
+      <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+        <label>Leave this field empty {{ form.honeypot }}</label>
+      </div>
+
+      {{ form.booking_date }}
       <h3>Your details</h3>
       {{ form.name }} {{ form.email }} {{ form.phone }}
       <div class="form-row-3">{{ form.bike_brand }} {{ form.bike_model }} {{ form.registration_number }}</div>
       {{ form.service }}
-      <div class="form-row-2">{{ form.booking_date }} {{ form.booking_time }}</div>
+
+      <span class="f-label">1 - Pick a day *</span>
+      {% if form.non_field_errors %}<small class="form-error">{{ form.non_field_errors.0 }}</small>{% endif %}
+      {% if form.booking_date.errors %}<small class="form-error">{{ form.booking_date.errors.0 }}</small>{% endif %}
+      {% if form.booking_time.errors %}<small class="form-error">{{ form.booking_time.errors.0 }}</small>{% endif %}
+
+      <div class="day-chips">
+        {% for day in slot_days %}
+        <button type="button"
+                class="day-chip {% if day.date == active_date %}active{% endif %} {% if day.total == 0 %}is-closed{% elif day.free == 0 %}is-full{% endif %}"
+                data-date="{{ day.date|date:'Y-m-d' }}">
+          <strong>{{ day.date|date:'D d M' }}</strong>
+          <small>{% if day.total == 0 %}Closed{% elif day.free == 0 %}Fully booked{% else %}{{ day.free }} times available{% endif %}</small>
+        </button>
+        {% endfor %}
+      </div>
+
+      <span class="f-label">2 - Pick a starting time *</span>
+      <p class="slot-note" style="margin:-.4rem 0 .8rem"><i class="bi bi-info-circle"></i>
+        The card shows when your service <strong>starts and ends</strong>. The green number is
+        how many bikes can still book that time.</p>
+
+      {% for day in slot_days %}
+      <div class="slot-grid {% if day.date != active_date %}hidden{% endif %}"
+           data-day="{{ day.date|date:'Y-m-d' }}">
+        {% if day.total == 0 %}
+        <p class="next-free"><i class="bi bi-calendar-x"></i>
+          We are closed on this day - please pick another day.</p>
+        {% else %}
+          {% for pname, slots in day.periods %}
+          <div class="slot-period">{{ pname }}</div>
+          {% for s in slots %}
+          <label class="slot {% if s.full %}is-full{% endif %}">
+            <input type="radio" name="booking_time" value="{{ s.time|date:'H:i' }}"
+                   {% if s.full %}disabled{% endif %}>
+            <span class="slot-time">{{ s.time|time:'g:i A' }} - {{ s.end|time:'g:i A' }}</span>
+            <small class="slot-left">{% if s.full %}Fully booked{% else %}{{ s.left }} bike{{ s.left|pluralize }} left{% endif %}</small>
+          </label>
+          {% endfor %}
+          {% endfor %}
+          {% if not day.any_left and day.next_free %}
+          <p class="next-free"><i class="bi bi-clock-history"></i>
+            Fully booked for this day - next free slot: <strong>{{ day.next_free }}</strong></p>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="slot-note"><i class="bi bi-info-circle"></i>
+        Your bike gets its own service spot for the whole time shown. A spot frees up as soon as
+        a service is completed - so times reopen during the day.</div>
+
       {{ form.message }}
       {% if form.errors %}<p class="form-error">Please check the highlighted fields.</p>{% endif %}
       <button class="btn btn-solid btn-lg btn-block" type="submit">Confirm Booking <i class="bi bi-arrow-right"></i></button>
       <p class="form-note"><i class="bi bi-shield-check"></i> Free cancellation up to 4 hours before your slot.</p>
     </form>
-    <aside class="booking-side" data-aos="fade-left">
+    <aside class="booking-side">
       <h3>How it works</h3>
       <ol class="steps">
-        <li><strong>Book online</strong><span>Fill the form — no account, no hassle.</span></li>
-        <li><strong>We confirm</strong><span>Our team confirms your slot and emails you a Booking ID.</span></li>
-        <li><strong>Drop in & ride out</strong><span>Certified technicians handle the rest.</span></li>
+        <li><strong>Pick a day &amp; time</strong><span>The card shows your start and end time.</span></li>
+        <li><strong>We confirm on WhatsApp</strong><span>Your spot is reserved and confirmed on your phone.</span></li>
+        <li><strong>Drop in &amp; ride out</strong><span>Certified technicians handle the rest.</span></li>
       </ol>
       <div class="booking-call"><i class="bi bi-telephone"></i>
         <div><span>Prefer to call?</span><strong>{{ site.phone }}</strong></div></div>
     </aside>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var dateInput = document.getElementById('id_booking_date');
+  document.querySelectorAll('.day-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.day-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      if (dateInput) dateInput.value = chip.dataset.date;
+      document.querySelectorAll('.slot-grid').forEach(function (g) {
+        var show = g.dataset.day === chip.dataset.date;
+        g.classList.toggle('hidden', !show);
+        if (!show) g.querySelectorAll('input[type=radio]').forEach(function (r) { r.checked = false; });
+      });
+    });
+  });
+})();
+</script>
 {% endblock %}

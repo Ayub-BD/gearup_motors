@@ -21,9 +21,20 @@
     </form>
 
     <div class="cat-pills" data-aos="fade-up">
-      <a href="{% url 'shop' %}" class="pill {% if not selected_cat %}active{% endif %}">All</a>
+      <a class="pill {% if not selected_cat %}active{% endif %}"
+         href="{% if selected_brand %}?brand={{ selected_brand }}{% else %}{% url 'shop' %}{% endif %}">All</a>
       {% for c in categories %}
-      <a href="{% url 'shop' %}?category={{ c.slug }}" class="pill {% if selected_cat == c.slug %}active{% endif %}">{{ c.name }} <small>{{ c.n }}</small></a>
+      <a class="pill {% if selected_cat == c.slug %}active{% endif %}"
+         href="?{% if selected_brand %}brand={{ selected_brand }}&{% endif %}category={{ c.slug }}">{{ c.name }} <small>{{ c.n }}</small></a>
+      {% endfor %}
+    </div>
+   
+    <div class="cat-pills" data-aos="fade-up">
+      <a class="pill {% if not selected_brand %}active{% endif %}"
+         href="{% if selected_cat %}?category={{ selected_cat }}{% else %}{% url 'shop' %}{% endif %}">All brands</a>
+      {% for b in brands %}
+      <a class="pill {% if selected_brand == b.slug %}active{% endif %}"
+         href="?{% if selected_cat %}category={{ selected_cat }}&{% endif %}brand={{ b.slug }}">{{ b.name }} <small>{{ b.n }}</small></a>
       {% endfor %}
     </div>
 

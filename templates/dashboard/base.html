@@ -2,7 +2,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="{% static 'img/favig.jpg' %}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}{{ dash_title|default:"Dashboard" }} · GUM Manager{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -12,21 +14,32 @@
 <div class="dash">
   <div class="side-overlay" id="sideOverlay"></div>
   <aside class="side" id="side">
-    <a href="{% url 'dashboard' %}" class="side-brand">GEAR&nbsp;UP <em>MOTORS</em><span>MANAGER</span></a>
+        <a href="{% url 'dashboard' %}" style="display:flex;align-items:center;gap:10px;padding:1.2rem 1.4rem;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none;">
+      <img src="{% static 'img/logo.png' %}" alt="GUM"
+           style="width:42px;height:42px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;flex-shrink:0;">
+      <span style="font:800 1.1rem 'Sora',sans-serif;color:#fff;line-height:1.2;">GEAR&nbsp;UP <em style="font-style:normal;color:var(--red);">MOTO</em>
+        <span style="display:block;font:600 .6rem 'Inter',sans-serif;letter-spacing:.34em;color:var(--red);margin-top:3px;">MANAGER</span>
+      </span>
+    </a>
     <nav class="side-nav">
       <p class="side-label">Overview</p>
       <a href="{% url 'dashboard' %}" class="{% nav_active 'dashboard' request.resolver_match.url_name %}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
       <a href="{% url 'm_analytics' %}" class="{% nav_active 'm_analytics' request.resolver_match.url_name %}"><i class="bi bi-graph-up-arrow"></i> Analytics</a>
       <a href="{% url 'm_revenue' %}" class="{% nav_active 'm_revenue' request.resolver_match.url_name %}"><i class="bi bi-cash-coin"></i> Revenue</a>
       <p class="side-label">Sales</p>
-      <a href="{% url 'm_orders' %}" class="{% nav_active 'm_orders' request.resolver_match.url_name %}"><i class="bi bi-bag"></i> Orders</a>
+      <a href="{% url 'm_orders' %}" class="{% nav_active 'm_orders' request.resolver_match.url_name %}"><i class="bi bi-bag"></i> Orders
+        {% if dash_pending.orders %}<span class="nav-badge">{{ dash_pending.orders }}</span>{% endif %}</a>
       <a href="{% url 'm_offline_order' %}" class="{% nav_active 'm_offline_order' request.resolver_match.url_name %}"><i class="bi bi-shop-window"></i> Offline Orders</a>
       <a href="{% url 'm_products' %}" class="{% nav_active 'm_products' request.resolver_match.url_name %}"><i class="bi bi-box-seam"></i> Products</a>
       <a href="{% url 'm_categories' %}" class="{% nav_active 'm_categories' request.resolver_match.url_name %}"><i class="bi bi-tags"></i> Categories</a>
+      <a href="{% url 'm_brands' %}" class="{% nav_active 'm_brands' request.resolver_match.url_name %}"><i class="bi bi-award"></i> Brands</a>
       <a href="{% url 'm_inventory' %}" class="{% nav_active 'm_inventory' request.resolver_match.url_name %}"><i class="bi bi-clipboard-data"></i> Inventory</a>
       <p class="side-label">Workshop</p>
       <a href="{% url 'm_services' %}" class="{% nav_active 'm_services' request.resolver_match.url_name %}"><i class="bi bi-wrench"></i> Services</a>
-      <a href="{% url 'm_bookings' %}" class="{% nav_active 'm_bookings' request.resolver_match.url_name %}"><i class="bi bi-calendar2-check"></i> Bookings</a>
+      <a href="{% url 'm_slots' %}" class="{% nav_active 'm_slots' request.resolver_match.url_name %}"><i class="bi bi-calendar-week"></i> Slot Management</a>
+      <a href="{% url 'm_monitor' %}" class="{% nav_active 'm_monitor' request.resolver_match.url_name %}"><i class="bi bi-person-check"></i> Work Monitor</a>
+      <a href="{% url 'm_bookings' %}" class="{% nav_active 'm_bookings' request.resolver_match.url_name %}"><i class="bi bi-calendar2-check"></i> Bookings
+        {% if dash_pending.bookings %}<span class="nav-badge">{{ dash_pending.bookings }}</span>{% endif %}</a>
       <p class="side-label">People & More</p>
       <a href="{% url 'm_customers' %}" class="{% nav_active 'm_customers' request.resolver_match.url_name %}"><i class="bi bi-people"></i> Customers</a>
       <a href="{% url 'm_workers' %}" class="{% nav_active 'm_workers' request.resolver_match.url_name %}"><i class="bi bi-person-badge"></i> Workers</a>
@@ -53,7 +66,7 @@
     <div class="content">{% block dash %}{% endblock %}</div>
   </main>
 </div>
-<script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}?v=6"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

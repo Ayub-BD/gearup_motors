@@ -1,11 +1,16 @@
+{% load static %}
 <footer class="footer">
   <div class="container-wide footer-grid">
 
     <div class="footer-brand">
-      <a href="{% url 'home' %}" class="brand brand-light">GEAR&nbsp;UP <em>MOTORS</em></a>
+      <a href="{% url 'home' %}" class="brand" style="display:inline-flex;align-items:center;gap:10px;">
+      <img src="{% static 'img/logo.png' %}" alt="GEAR UP MOTO"
+           style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:12px;padding:3px;box-shadow:0 2px 8px rgba(17,17,17,.2);flex-shrink:0;">
+      <span style="font:800 1.2rem 'Sora',sans-serif;letter-spacing:.04em;">GEAR&nbsp;UP <em style="font-style:normal;color:var(--red);">MOTO</em></span>
+    </a>
       <p>Premium motorcycle parts, accessories and professional servicing — built for riders who expect more.</p>
       <div class="socials">
-        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=61585918405404" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
         <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
         <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
       </div>
@@ -40,7 +45,7 @@
       <ul class="footer-contact">
         <li><i class="bi bi-geo-alt"></i> <span>{{ site.address }}</span></li>
         <li><i class="bi bi-telephone"></i> <span>{{ site.phone }}</span></li>
-        <li><i class="bi bi-envelope"></i> <span>{{ site.email }}</span></li>
+        <li><i class="bi bi-whatsapp"></i> <span>{{ site.whatsapp_number }}</span></li>
         <li><i class="bi bi-clock"></i> <span>{{ site.opening_hours }}</span></li>
       </ul>
     </div>
@@ -49,7 +54,7 @@
 
   <div class="footer-bottom">
     <div class="container-wide">
-      <span>© {% now "Y" %} GEAR UP MOTORS. All rights reserved.</span>
+      <span>© {% now "Y" %} GEAR UP MOTO. All rights reserved.</span>
       <a href="{% url 'home' %}#top" class="to-top"><i class="bi bi-arrow-up"></i> Back to top</a>
     </div>
   </div>

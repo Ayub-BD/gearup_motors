@@ -10,42 +10,44 @@
     </div>
     <div class="detail-body" data-aos="fade-left">
       <a class="p-cat" href="{% url 'shop' %}?category={{ product.category.slug }}">{{ product.category.name }}</a>
+      {% if product.brand %}<a class="p-cat" href="{% url 'shop' %}?brand={{ product.brand.slug }}">{{ product.brand.name }}</a>{% endif %}
       <h1>{{ product.name }}</h1>
       <div class="p-stars big">{% for s in product.rating|star_list %}<i class="bi bi-star{% if s %}-fill{% endif %}"></i>{% endfor %}
         <small>{{ product.rating }} · {{ product.reviews_count }} reviews</small></div>
-      <div class="detail-price">
-        <strong>{{ product.final_price|taka }}</strong>
-        {% if product.total_discount_percent %}<s>{{ product.display_old_price|taka }}</s>{% endif %}
-      </div>
-      {% if product.best_offer %}
+        <ul class="detail-trust">
+        <li><i class="bi bi-patch-check"></i> 100% genuine guarantee</li>
+        <li><i class="bi bi-tools"></i> Expert fitting at our workshop</li>
+        <li><i class="bi bi-whatsapp"></i> Price on request</li>
+      </ul>
+      <!-- {% if product.best_offer %}
       <p style="color:#FF1E1E;font-weight:600;font-size:.9rem;display:flex;gap:6px;align-items:center;margin:-.4rem 0 1rem">
         <i class="bi bi-percent"></i> {{ product.best_offer.title }} — {{ product.best_offer.discount_percent }}% off applied
       </p>
-      {% endif %}
-      <p class="detail-desc">{{ product.description|default:"Genuine GEAR UP MOTORS product — tested on the street and the track." }}</p>
+      {% endif %} -->
+      <p class="detail-desc">{{ product.description|default:"Genuine GEAR UP MOTO product — tested on the street and the track." }}</p>
       <span class="p-stock {% if product.in_stock %}ok{% else %}no{% endif %}">
         <i class="bi bi-box-seam"></i>
         {% if product.in_stock %}In stock — {{ product.stock }} available{% else %}Out of stock{% endif %}</span>
       {% if product.in_stock %}
-      <div class="qty-row">
+      <!-- <div class="qty-row">
         <button class="qty-btn" id="qtyMinus" type="button" aria-label="Decrease quantity">−</button>
         <input id="qtyInput" type="number" value="1" min="1" max="{{ product.stock }}" inputmode="numeric">
         <button class="qty-btn" id="qtyPlus" type="button" aria-label="Increase quantity">+</button>
-      </div>
-      <div class="detail-actions">
+      </div> -->
+      <!-- <div class="detail-actions">
         <button class="btn btn-solid btn-lg js-add" id="detailAdd" data-qty="1"
                 data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.final_price }}">
           <i class="bi bi-bag-plus"></i> Add to Cart</button>
         <a class="btn btn-dark btn-lg js-buy" href="{% url 'checkout' %}" id="detailBuy" data-qty="1"
            data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.final_price }}">Buy Now</a>
-      </div>
+      </div> -->
       {% else %}
       <button class="btn btn-outline-dark btn-lg" disabled>Out of Stock</button>
       {% endif %}
       <ul class="detail-trust">
-        <li><i class="bi bi-truck"></i> Fast nationwide delivery</li>
-        <li><i class="bi bi-shield-check"></i> 100% genuine guarantee</li>
-        <li><i class="bi bi-arrow-repeat"></i> 7-day easy returns</li>
+        <!-- <li><i class="bi bi-truck"></i> Fast nationwide delivery</li> -->
+        <!-- <li><i class="bi bi-shield-check"></i> 100% genuine guarantee</li> -->
+        <!-- <li><i class="bi bi-arrow-repeat"></i> 7-day easy returns</li> -->
       </ul>
     </div>
   </div>

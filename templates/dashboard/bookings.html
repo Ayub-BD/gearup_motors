@@ -1,6 +1,7 @@
 {% extends 'dashboard/base.html' %}
 {% block dash %}
-<div class="page-head"><div><h2>Bookings</h2><p>Confirming emails the customer automatically.</p></div></div>
+<div class="page-head"><div><h2>Bookings</h2>
+  <p>Confirming opens a ready-to-send WhatsApp message to the customer.</p></div></div>
 <div class="toolbar">
   <form class="search-box" method="get"><i class="bi bi-search"></i>
     <input name="q" value="{{ q }}" placeholder="Search ID, name, phone, bike…">
@@ -12,25 +13,44 @@
 </div>
 <div class="card">
   <div class="table-wrap"><table class="table stackable">
-    <thead><tr><th>Booking ID</th><th>Customer</th><th>Bike</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Set status</th></tr></thead>
+    <thead><tr><th>Booking ID</th><th>Customer</th><th>Bike</th><th>Service</th><th>Worker</th><th>Date</th><th>Time</th><th>Status</th><th>Set status</th></tr></thead>
     <tbody>{% for b in bookings %}
       <tr>
         <td data-label="Booking ID"><strong>{{ b.booking_id }}</strong></td>
         <td data-label="Customer">{{ b.name }}<br><small class="muted">{{ b.phone }}</small></td>
         <td data-label="Bike">{{ b.bike }}<br><small class="muted">{{ b.registration_number }}</small></td>
         <td data-label="Service">{{ b.service|default:"—" }}</td>
+                  <td data-label="Worker">
+          <form method="post" action="{% url 'm_booking_assign' b.pk %}">
+            {% csrf_token %}
+            <div style="display:flex;flex-direction:column;gap:3px;min-width:170px;max-height:110px;overflow-y:auto;background:#F9F9F9;border:1px solid #e9e9e9;border-radius:10px;padding:8px 10px;">
+              {% for w in workers %}
+              <label style="display:flex;align-items:center;gap:7px;font:500 .8rem 'Inter',sans-serif;cursor:pointer;white-space:nowrap;">
+                <input type="checkbox" name="worker" value="{{ w.pk }}"
+                       style="width:14px;height:14px;margin:0;flex-shrink:0;accent-color:#FF1E1E;cursor:pointer;"
+                       onchange="this.form.submit()"
+                       {% if w in b.assigned_workers.all %}checked{% endif %}>{{ w.name }}
+                {% if w.pk in busy_ids %}
+                <span style="font:700 .6rem 'Inter',sans-serif;padding:2px 8px;border-radius:999px;background:#fde8e8;color:#c01818;margin-left:auto;">BUSY</span>
+                {% else %}
+                <span style="font:700 .6rem 'Inter',sans-serif;padding:2px 8px;border-radius:999px;background:#e5f6ea;color:#1a7f37;margin-left:auto;">FREE</span>
+                {% endif %}
+              </label>
+              {% endfor %}
+            </div>
+          </form></td>
         <td data-label="Date">{{ b.booking_date|date:"d M Y" }}</td>
         <td data-label="Time">{{ b.booking_time|time:"g:i A" }}</td>
         <td data-label="Status"><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td>
         <td data-label="Set status">
-          <form class="status-form" method="post" action="{% url 'm_booking_status' b.pk %}">
+          <form class="status-form" method="post" action="{% url 'm_booking_status' b.pk %}" target="_blank">
             {% csrf_token %}
             <select name="status">{% for v, l in statuses %}
               <option value="{{ v }}" {% if b.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
             <button class="btn-solid btn-sm"><i class="bi bi-check-lg"></i></button>
           </form></td>
       </tr>
-    {% empty %}<tr><td colspan="8" class="td-empty">No bookings found.</td></tr>{% endfor %}</tbody>
+    {% empty %}<tr><td colspan="9" class="td-empty">No bookings found.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
 {% endblock %}

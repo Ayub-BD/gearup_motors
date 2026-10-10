@@ -1,0 +1,48 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>{{ worker.name }}</h2>
+    <p>{{ worker.position }} · {{ worker.specialization }} · joined {{ worker.created_at|date:"d M Y" }}</p></div>
+  <a href="{% url 'm_monitor' %}" class="btn-ghost-dark"><i class="bi bi-arrow-left"></i> Work Monitor</a>
+</div>
+
+<div class="stats-grid sm">
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+    <div><h3>{{ days_present }}</h3><p>Days present</p><small>this month</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+    <div><h3>{{ hours_label }}</h3><p>Hours worked</p><small>this month</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-wrench"></i></div>
+    <div><h3>{{ jobs_done }}</h3><p>Services completed</p><small>all time</small></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+    <div><h3>{{ jobs_active }}</h3><p>Active jobs</p><small>not completed yet</small></div></div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-head"><h3>Attendance — {{ today|date:"F Y" }}</h3></div>
+    <div class="table-wrap"><table class="table stackable">
+      <thead><tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr></thead>
+      <tbody>{% for a in att %}
+        <tr><td data-label="Date">{{ a.date|date:"D, d M" }}</td>
+          <td data-label="In">{% if a.check_in %}{{ a.check_in|time:"g:i A" }}{% else %}—{% endif %}</td>
+          <td data-label="Out">{% if a.check_out %}{{ a.check_out|time:"g:i A" }}{% else %}—{% endif %}</td>
+          <td data-label="Hours"><strong>{{ a.hours_label }}</strong></td>
+          <td data-label="Status"><span class="status-pill {% if a.status == 'present' %}confirmed{% elif a.status == 'leave' %}rescheduled{% else %}cancelled{% endif %}">{{ a.get_status_display }}</span></td></tr>
+      {% empty %}<tr><td colspan="5" class="td-empty">No attendance records this month.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Assigned jobs</h3></div>
+    <div class="table-wrap"><table class="table stackable">
+      <thead><tr><th>Booking</th><th>Service</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>{% for b in jobs %}
+        <tr><td data-label="Booking"><a class="link" href="{% url 'm_bookings' %}?q={{ b.booking_id }}">{{ b.booking_id }}</a></td>
+          <td data-label="Service">{{ b.service|default:"—" }}
+            {% if b.assigned_workers.count > 1 %}<small class="muted">(team of {{ b.assigned_workers.count }})</small>{% endif %}</td>
+          <td data-label="Date">{{ b.booking_date|date:"d M" }} · {{ b.booking_time|time:"g:i A" }}</td>
+          <td data-label="Status"><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td></tr>
+      {% empty %}<tr><td colspan="4" class="td-empty">No jobs assigned yet — assign from the Bookings page.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

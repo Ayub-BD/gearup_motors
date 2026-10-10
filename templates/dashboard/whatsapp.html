@@ -1,0 +1,95 @@
+{% extends 'dashboard/base.html' %}
+{% block dash %}
+<div class="page-head">
+  <div><h2>Send via WhatsApp</h2><p>{{ title }} · {{ customer_name }}</p></div>
+  <a href="{{ back_url }}" class="btn-ghost-dark"><i class="bi bi-arrow-left"></i> {{ back_label }}</a>
+</div>
+
+{% if not phone_valid %}
+<div class="flash error"><i class="bi bi-exclamation-triangle"></i>
+  This number doesn't look like a valid BD mobile (got: "{{ phone }}").
+  Correct it below before sending.</div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-head"><h3>Message preview</h3>
+      <button type="button" class="btn-ghost-dark btn-sm" id="waCopy">
+        <i class="bi bi-clipboard"></i> Copy message</button></div>
+    <pre style="white-space:pre-wrap;font-family:inherit;background:var(--light);border:1px solid var(--line);border-radius:12px;padding:1.2rem;font-size:.92rem;line-height:1.8;max-height:480px;overflow-y:auto">{{ message }}</pre>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Send to</h3></div>
+    <label class="field"><span>WhatsApp number</span>
+      <input id="waPhone" value="{{ phone }}" inputmode="tel" placeholder="01XXXXXXXXX">
+    </label>
+
+    <a id="waWeb" style="background:#25D366"
+       class="btn-solid btn-block" href="{{ web_url }}" target="_blank" rel="noopener">
+      <i class="bi bi-whatsapp"></i> Open WhatsApp Web &amp; Send</a>
+    <p class="hint" style="margin:-.3rem 0 .9rem"><i class="bi bi-info-circle"></i>
+      Opens WhatsApp Web in your browser with the chat &amp; message ready — press <strong>Send</strong> there.
+      (First time only: scan the QR code at web.whatsapp.com with the shop phone.)</p>
+
+    <a id="waSend" class="btn-ghost-dark btn-block" href="{{ wa_url }}" target="_blank" rel="noopener">
+      <i class="bi bi-app"></i> Open WhatsApp App instead</a>
+    <p class="hint"><i class="bi bi-info-circle"></i>
+      Uses the installed WhatsApp Desktop app — if nothing happens, the app isn't installed;
+      use the green button above.</p>
+
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="phone" id="savePhoneInput" value="{{ phone }}">
+      <button class="btn-ghost-dark btn-block" type="submit">
+        <i class="bi bi-save"></i> Save this number to the record</button>
+    </form>
+  </div>
+</div>
+
+{{ message|json_script:"waMsgData" }}
+{{ message|json_script:"waMsgData" }}
+<script>
+(function () {
+  var msg = JSON.parse(document.getElementById('waMsgData').textContent);
+  var phoneInput = document.getElementById('waPhone');
+  var webLink = document.getElementById('waWeb');
+  var appLink = document.getElementById('waSend');
+  var save = document.getElementById('savePhoneInput');
+  var copyBtn = document.getElementById('waCopy');
+
+  function normalize(raw) {
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (digits.indexOf('880') === 0) return digits;
+    if (digits.charAt(0) === '0') return '880' + digits.substring(1);
+    return digits;
+  }
+  function refresh() {
+    var num = normalize(phoneInput.value);
+    var text = encodeURIComponent(msg);
+    save.value = phoneInput.value;
+    webLink.href = 'https://web.whatsapp.com/send?phone=' + num +
+                   '&text=' + text + '&type=phone_number&app_absent=0';
+    // Direct-to-app: skips the wa.me intermediate page entirely.
+    // Browser asks permission ONCE ("always allow") — then launches instantly.
+    appLink.href = 'whatsapp://send?phone=' + num + '&text=' + text;
+  }
+  phoneInput.addEventListener('input', refresh);
+  refresh();
+
+  copyBtn.addEventListener('click', function () {
+    function done() {
+      copyBtn.innerHTML = '<i class="bi bi-check-lg"></i> Copied!';
+      setTimeout(function () {
+        copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> Copy message';
+      }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = msg; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); done();
+    }
+  });
+})();
+</script>
+{% endblock %}

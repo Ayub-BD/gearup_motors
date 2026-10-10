@@ -8,7 +8,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
-
+from datetime import datetime, timedelta
+from django.db.models import Count
 
 class TimeStamped(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -40,12 +41,39 @@ def product_image_path(instance, filename):
     return f'products/{uuid.uuid4().hex[:10]}_{filename}'
 
 
+class Brand(TimeStamped):
+    name = models.CharField(max_length=120, unique=True)
+    slug = models.SlugField(max_length=140, unique=True, blank=True)
+    country = models.CharField(max_length=60, blank=True, help_text='e.g. Japan')
+    logo = models.ImageField(upload_to='brands/', blank=True, null=True)
+
+    class Meta:
+        ordering = ('name',)
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name) or uuid.uuid4().hex[:10]
+        super().save(*args, **kwargs)
+
+    @property
+    def logo_url(self):
+        if self.logo:
+            return self.logo.url
+        return ('https://ui-avatars.com/api/?name={}&background=111111&color=ffffff'
+                '&size=160&bold=true'.format(quote(self.name)))
+
+    def __str__(self):
+        return self.name
+
 class Product(TimeStamped):
     BADGES = (('none', 'None'), ('new', 'New'), ('hot', 'Hot'), ('sale', 'Sale'))
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
-    category = models.ForeignKey(Category, related_name='products', on_delete=models.CASCADE)
+    category = models.ForeignKey(Category,
+    related_name='products', on_delete=models.CASCADE)
+    brand = models.ForeignKey(Brand, related_name='products', on_delete=models.SET_NULL,
+                              blank=True, null=True)
     image = models.ImageField(upload_to=product_image_path, blank=True, null=True)
     description = models.TextField(blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
@@ -162,7 +190,7 @@ class Customer(TimeStamped):
 
     @property
     def total_spent(self):
-        agg = self.orders.exclude(status='cancelled').aggregate(t=models.Sum('total'))
+        agg = self.orders.exclude(status__in=('cancelled', 'rejected')).aggregate(t=models.Sum('total'))
         return agg['t'] or 0
 
     def __str__(self):
@@ -247,6 +275,8 @@ class ServiceBooking(TimeStamped):
     booking_time = models.TimeField()
     message = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS, default='pending')
+    assigned_workers = models.ManyToManyField('Worker', blank=True, related_name='jobs',
+                                              help_text='Service team — several technicians can work one job')
 
     class Meta:
         ordering = ('-created_at',)
@@ -265,6 +295,49 @@ class ServiceBooking(TimeStamped):
     @property
     def bike(self):
         return f'{self.bike_brand} {self.bike_model}'
+
+    @classmethod
+    def slot_board(cls, day):
+        """Service-spot model: the manager sets how many bikes the workshop can
+        service at the same time. Each bike occupies one spot for the WHOLE
+        service duration. Spots free up the moment a booking is Completed."""
+        cfg = SiteSettings.load()
+        if str(day.weekday()) in [d.strip() for d in cfg.closed_days.split(',') if d.strip()]:
+            return []
+        spots = max(1, cfg.total_tables)
+        dur = timedelta(minutes=max(15, cfg.service_duration_minutes or 120))
+        step = timedelta(minutes=max(15, cfg.slot_interval_minutes or 60))
+
+        # Active bookings today -> (start, end) windows. Completed/cancelled DON'T count,
+        # so marking a booking "Completed" instantly frees the spot.
+        bookings = []
+        for b in (cls.objects.filter(booking_date=day)
+                  .exclude(status__in=('cancelled', 'rejected', 'completed'))
+                  .values_list('booking_time', flat=True)):
+            s = datetime.combine(day, b)
+            bookings.append((s, s + dur))
+
+        blocked = set(SlotBlock.objects.filter(date=day).values_list('time', flat=True))
+
+        slots = []
+        t = datetime.combine(day, cfg.open_time)
+        close_dt = datetime.combine(day, cfg.close_time)
+        while t + dur <= close_dt:          # the service must finish before closing time
+            end = t + dur
+            overlapping = sum(1 for (s, e) in bookings if s < end and e > t)
+            free = max(0, spots - overlapping)
+            slots.append({'time': t.time(), 'end': end.time(), 'booked': overlapping,
+                          'left': free, 'full': free <= 0,
+                          'blocked': t.time() in blocked})
+            t += step
+        return slots
+
+    @property
+    def end_time(self):
+        """When this booking's service spot becomes free again."""
+        cfg = SiteSettings.load()
+        start = datetime.combine(self.booking_date, self.booking_time)
+        return (start + timedelta(minutes=max(15, cfg.service_duration_minutes or 120))).time()
 
     def __str__(self):
         return self.booking_id
@@ -401,6 +474,29 @@ class SiteSettings(models.Model):
     phone = models.CharField(max_length=30, default='+880 1700-000000')
     address = models.CharField(max_length=220, default='House 12, Road 7, Dhanmondi, Dhaka 1205')
     opening_hours = models.CharField(max_length=120, default='Sat – Thu: 9:00 AM – 8:00 PM · Friday: Closed')
+    slot_capacity = models.PositiveIntegerField(default=2,
+        help_text='(Legacy — no longer used. Kept only to avoid a migration; '
+                  'the live value is total_tables below.)')
+    open_time = models.TimeField(default='09:00')
+    close_time = models.TimeField(default='18:00')
+    total_tables = models.PositiveIntegerField(default=4,
+        help_text='How many bikes we can service at the same time — one bike per '
+                  'service spot for the whole service. Manager-controlled from '
+                  'the Slot Management page.')
+    service_duration_minutes = models.PositiveIntegerField(default=120,
+        help_text='How long one service occupies a spot (minutes). '
+                  'Manager-controlled from the Slot Management page.')
+    slot_interval_minutes = models.PositiveIntegerField(default=60,
+        help_text='How often new bookings can start (minutes). '
+                  'Manager-controlled from the Slot Management page.')
+    closed_days = models.CharField(max_length=20, blank=True, default='',
+        help_text='Comma-separated weekday numbers the workshop is closed (Mon=0 ... Sun=6), e.g. 4 for Friday')
+    map_latitude = models.CharField(max_length=30, blank=True,
+        help_text='Exact shop pin — paste from Google Maps (e.g. 23.4607)')
+    map_longitude = models.CharField(max_length=30, blank=True,
+        help_text='e.g. 91.1809')
+    whatsapp_number = models.CharField(max_length=30, blank=True,
+    help_text='Shop WhatsApp number, local format OK (e.g. 01712345678) — used for customer contact')
 
     class Meta:
         verbose_name = 'Site Settings'
@@ -413,3 +509,51 @@ class SiteSettings(models.Model):
 
     def __str__(self):
         return 'Site Settings'
+
+
+class SlotBlock(models.Model):
+    """Manager-blocked times (lunch break, reserved work). Blocked = not offered."""
+    date = models.DateField()
+    time = models.TimeField()
+    reason = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        unique_together = ('date', 'time')
+        ordering = ('date', 'time')
+
+    def __str__(self):
+        return f'{self.date} {self.time} blocked'
+
+class Attendance(TimeStamped):
+    """One record per worker per day — manager records it from the dashboard."""
+    STATUS = (('present', 'Present'), ('absent', 'Absent'), ('leave', 'On Leave'))
+
+    worker = models.ForeignKey(Worker, related_name='attendance', on_delete=models.CASCADE)
+    date = models.DateField()
+    check_in = models.TimeField(blank=True, null=True)
+    check_out = models.TimeField(blank=True, null=True)
+    status = models.CharField(max_length=10, choices=STATUS, default='present')
+    note = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        unique_together = ('worker', 'date')
+        ordering = ('-date',)
+
+    @property
+    def hours(self):
+        """Worked hours as a float (None while still checked in)."""
+        if self.check_in and self.check_out:
+            start = datetime.combine(self.date, self.check_in)
+            end = datetime.combine(self.date, self.check_out)
+            return max(0, (end - start).total_seconds() / 3600)
+        return None
+
+    @property
+    def hours_label(self):
+        h = self.hours
+        if h is None:
+            return '—'
+        return f'{int(h)}h {int(round((h - int(h)) * 60))}m'
+
+    def __str__(self):
+        return f'{self.worker} · {self.date}'

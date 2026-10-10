@@ -1,21 +1,25 @@
 import json
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.db.models import Avg, Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, CheckoutForm, ContactForm
-from .models import (Category, Customer, DailyRevenue, Offer, Order, OrderItem,
-                     Product, Review, Service, ServiceBooking, Worker)
-from .utils import send_html_email
-from django.db import transaction, IntegrityError
+from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order,
+                     OrderItem, Product, Review, Service, ServiceBooking, Worker)
+from .throttle import rate_limit
 
+from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order,
+                     OrderItem, Product, Review, Service, ServiceBooking,
+                     SiteSettings, Worker)
 
 def _stats():
     return [
@@ -29,13 +33,14 @@ def _stats():
 
 
 def home(request):
-    featured = Product.objects.filter(is_featured=True).select_related('category')[:8]
+    featured = (Product.objects.filter(is_featured=True)
+                .select_related('category', 'brand')[:8])
     if not featured:
-        featured = Product.objects.select_related('category')[:8]
+        featured = Product.objects.select_related('category', 'brand')[:8]
     ctx = {
         'featured': featured,
         'services': Service.objects.filter(is_active=True)[:6],
-        'workers': Worker.objects.filter(is_active=True)[:4],
+        'workers': Worker.objects.filter(is_active=True),
         'reviews': Review.objects.filter(is_active=True)[:6],
         'offers': [o for o in Offer.objects.filter(is_active=True) if o.is_running][:3],
         'stats': _stats(),
@@ -44,15 +49,20 @@ def home(request):
 
 
 def shop(request):
-    products = Product.objects.select_related('category')
+    products = Product.objects.select_related('category', 'brand')
     categories = Category.objects.annotate(n=Count('products'))
+    brands = Brand.objects.annotate(n=Count('products'))
     q = request.GET.get('q', '').strip()
     cat = request.GET.get('category', '')
+    brand = request.GET.get('brand', '')
     stock_f = request.GET.get('stock', '')
     if q:
-        products = products.filter(Q(name__icontains=q) | Q(description__icontains=q))
+        products = products.filter(Q(name__icontains=q) | Q(description__icontains=q) |
+                                   Q(brand__name__icontains=q))
     if cat:
         products = products.filter(category__slug=cat)
+    if brand:
+        products = products.filter(brand__slug=brand)
     if stock_f == 'in':
         products = products.filter(stock__gt=0)
     elif stock_f == 'out':
@@ -63,15 +73,22 @@ def shop(request):
     if 'page' in params:
         params.pop('page')
     return render(request, 'shop.html', {
-        'page_obj': page, 'categories': categories, 'q': q,
-        'selected_cat': cat, 'stock_f': stock_f, 'querystring': params.urlencode(),
-    })
+        'page_obj': page, 'categories': categories, 'brands': brands, 'q': q,
+        'selected_cat': cat, 'selected_brand': brand, 'stock_f': stock_f,
+        'querystring': params.urlencode()})
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product.objects.select_related('category'), slug=slug)
+    from urllib.parse import quote
+    from .whatsapp import normalize_phone
+    product = get_object_or_404(Product.objects.select_related('category', 'brand'), slug=slug)
     related = Product.objects.filter(category=product.category).exclude(pk=product.pk)[:4]
-    return render(request, 'product_detail.html', {'product': product, 'related': related})
+    num = normalize_phone(SiteSettings.load().whatsapp_number)
+    wa_ask = (f'https://wa.me/{num}?text=' +
+              quote(f'Hello GEAR UP MOTORS! I am interested in "{product.name}". '
+                    f'Please tell me the price and availability.'))
+    return render(request, 'product_detail.html',
+                  {'product': product, 'related': related, 'wa_ask': wa_ask})
 
 
 def services_page(request):
@@ -90,38 +107,68 @@ def reviews_page(request):
 
 
 def contact(request):
-    if request.method == 'POST':
-        form = ContactForm(request.POST)
-        if form.is_valid():
-            send_html_email(
-                f'Website contact — {form.cleaned_data["name"]}',
-                request.site.email if hasattr(request, 'site') else 'hello@gearupmotors.com',
-                'emails/contact_message.html', form.cleaned_data)
-            messages.success(request, 'Message sent. We usually reply within one business day.')
-            return redirect('contact')
-        messages.error(request, 'Please check the form and try again.')
-    else:
-        form = ContactForm()
+    """Contact is handled via WhatsApp on the client side — the form's JS
+    opens wa.me with the message pre-filled. Nothing is stored or emailed."""
+    form = ContactForm(request.POST or None)
     return render(request, 'contact.html', {'form': form})
 
 
+@rate_limit(limit=5, window=600, redirect_to='book_service')
 def book_service(request):
+    today = timezone.localdate()
+    active = today
+    raw = request.POST.get('booking_date') if request.method == 'POST' else request.GET.get('date')
+    if raw:
+        parsed = parse_date(raw)
+        if parsed and today <= parsed <= today + timedelta(days=6):
+            active = parsed
+
+    # Build the 7-day slot board (manager-controlled spot model)
+    slot_days = []
+    for i in range(7):
+        d = today + timedelta(days=i)
+        board = ServiceBooking.slot_board(d)
+        slot_days.append({'date': d, 'board': board, 'total': len(board),
+                          'free': sum(1 for s in board if not s['full'] and not s['blocked'])})
+
+    # Per day: anything bookable? when is the next free slot? group by period.
+    def _period(t):
+        return 'Morning' if t.hour < 12 else ('Afternoon' if t.hour < 17 else 'Evening')
+
+    for idx, day_info in enumerate(slot_days):
+        day_info['any_left'] = any(not s['full'] and not s['blocked'] for s in day_info['board'])
+        day_info['next_free'] = None
+        for j in range(idx, len(slot_days)):
+            later = slot_days[j]
+            for s in later['board']:
+                if not s['full'] and not s['blocked']:
+                    day_info['next_free'] = (f"{later['date'].strftime('%a, %d %b')} "
+                                             f"at {s['time'].strftime('%I:%M %p')}")
+                    break
+            if day_info['next_free']:
+                break
+        groups = {'Morning': [], 'Afternoon': [], 'Evening': []}
+        for s in day_info['board']:
+            if not s['blocked']:
+                groups[_period(s['time'])].append(s)
+        day_info['periods'] = [(name, slots) for name, slots in groups.items() if slots]
+
     initial = {}
     sid = request.GET.get('service')
     if sid and sid.isdigit():
         initial['service'] = int(sid)
+    initial['booking_date'] = active
     if request.method == 'POST':
         form = BookingForm(request.POST)
         if form.is_valid():
             booking = form.save()
-            send_html_email('We received your booking — GEAR UP MOTORS', booking.email,
-                            'emails/booking_received.html', {'booking': booking})
             return redirect(f'/booking/success/?bid={booking.booking_id}')
         messages.error(request, 'Please fix the highlighted fields and try again.')
     else:
         form = BookingForm(initial=initial)
     return render(request, 'book_service.html',
-                  {'form': form, 'services': Service.objects.filter(is_active=True)})
+                  {'form': form, 'services': Service.objects.filter(is_active=True),
+                   'slot_days': slot_days, 'active_date': active})
 
 
 def booking_success(request):
@@ -134,6 +181,7 @@ def checkout(request):
     return render(request, 'checkout.html', {'form': CheckoutForm()})
 
 
+@rate_limit(limit=10, window=3600, redirect_to='checkout')
 @require_POST
 def place_order(request):
     raw = request.POST.get('items', '[]')
@@ -150,12 +198,22 @@ def place_order(request):
         return redirect('checkout')
 
     data = form.cleaned_data
+    email = data['email'].strip().lower()
     try:
         with transaction.atomic():
-            customer, _ = Customer.objects.get_or_create(
-                email__iexact=data['email'],
-                defaults={'name': data['name'], 'phone': data['phone'], 'address': data['address']})
+            # ---- crash-proof customer lookup (NO get_or_create) ----
+            customer = Customer.objects.filter(email__iexact=email).first()
+            if customer is None:
+                try:
+                    customer = Customer.objects.create(
+                        email=email, name=data['name'],
+                        phone=data['phone'], address=data['address'])
+                except IntegrityError:
+                    customer = Customer.objects.filter(email__iexact=email).first()
+                    if customer is None:
+                        raise ValueError('Could not save the customer record. Please try again.')
             created_ok(customer, data)
+
             order = Order.objects.create(customer=customer, source='online',
                                          address=data['address'])
             total = Decimal('0')
@@ -171,7 +229,7 @@ def place_order(request):
                     raise ValueError(f'Only {product.stock} left in stock for "{product.name}".')
                 product.stock -= qty
                 product.save(update_fields=['stock'])
-                # final_price = price minus the best running offer (0% if none)
+                # final_price = price minus the best running offer (price if none)
                 final_price = product.final_price
                 OrderItem.objects.create(order=order, product=product,
                                          product_name=product.name,
@@ -186,8 +244,7 @@ def place_order(request):
         messages.error(request, 'Something went wrong with your cart. Please try again.')
         return redirect('checkout')
 
-    send_html_email(f'Order confirmed — {order.order_id}', customer.email,
-                    'emails/order_placed.html', {'order': order})
+    # Confirmation reaches the customer on WhatsApp when the manager confirms
     return redirect('order_success', order.order_id)
 
 

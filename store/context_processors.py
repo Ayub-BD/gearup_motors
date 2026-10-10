@@ -1,4 +1,4 @@
-from .models import Category, Service, SiteSettings
+from .models import Category, Order, Service, ServiceBooking, SiteSettings
 
 
 def site_data(request):
@@ -14,3 +14,13 @@ def site_data(request):
             'footer_services': [],
             'footer_categories': [],
         }
+
+
+def dash_counts(request):
+    """Pending counts for the manager sidebar badges & notification banner."""
+    try:
+        return {'dash_pending': {
+            'bookings': ServiceBooking.objects.filter(status='pending').count(),
+            'orders': Order.objects.filter(status='pending').count()}}
+    except Exception:
+        return {'dash_pending': {'bookings': 0, 'orders': 0}}

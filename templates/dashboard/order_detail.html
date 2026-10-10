@@ -4,7 +4,11 @@
   <div><h2>{{ order.order_id }}</h2>
     <p><span class="status-pill {{ order.status }}">{{ order.get_status_display }}</span>
     &nbsp;{{ order.get_source_display }} order · {{ order.created_at|date:"d M Y, g:i A" }}</p></div>
-  <a href="{% url 'm_receipt' order.order_id %}" class="btn-ghost-dark"><i class="bi bi-receipt"></i> Receipt</a>
+  <div class="row-actions">
+    <a href="{% url 'm_order_whatsapp' order.pk %}" class="btn-ghost-dark" style="color:#128C4B;border-color:#bfe6cb">
+      <i class="bi bi-whatsapp"></i> WhatsApp</a>
+    <a href="{% url 'm_receipt' order.order_id %}" class="btn-ghost-dark"><i class="bi bi-receipt"></i> Receipt</a>
+  </div>
 </div>
 <div class="two-col">
   <div class="card">
@@ -24,14 +28,14 @@
       <div class="card-head"><h3>Customer</h3></div>
       <div class="kv-list">
         <div><span>Name</span><a class="link" href="{% url 'm_customer_detail' order.customer.pk %}">{{ order.customer.name }}</a></div>
-        <div><span>Phone</span><strong>{{ order.customer.phone }}</strong></div>
+        <div><span>Phone (WhatsApp)</span><strong>{{ order.customer.phone }}</strong></div>
         <div><span>Email</span><strong>{{ order.customer.email }}</strong></div>
         <div><span>Address</span><strong>{{ order.address|default:"—" }}</strong></div>
       </div>
     </div>
     <div class="card">
       <div class="card-head"><h3>Update status</h3></div>
-      <form method="post" action="{% url 'm_order_status' order.pk %}">
+     <form method="post" action="{% url 'm_order_status' order.pk %}" target="_blank">
         {% csrf_token %}
         <input type="hidden" name="next" value="{% url 'm_order_detail' order.pk %}">
         <select name="status">
@@ -39,8 +43,9 @@
         </select>
         <button class="btn-solid btn-block" type="submit"><i class="bi bi-arrow-repeat"></i> Apply status</button>
       </form>
-      <p class="hint"><i class="bi bi-info-circle"></i> Marking <strong>Completed</strong> records today's revenue.
-        Cancelling restores stock. Status emails go out for confirmed / ready / completed / cancelled.</p>
+      <p class="hint"><i class="bi bi-whatsapp"></i> Confirming (or Ready / Completed / Cancelled) opens a
+        <strong>ready-to-send WhatsApp message</strong> for the customer. Marking <strong>Completed</strong> records
+        today's revenue; cancelling restores stock.</p>
     </div>
   </div>
 </div>

@@ -1,25 +1,45 @@
 {% extends 'dashboard/base.html' %}
 {% block dash %}
 <div class="page-head">
-  <div><h2>{{ greeting }}, Manager 👋</h2>
-    <p>Here's what's happening at GEAR UP MOTORS today.</p></div>
+  <div>
+    <h2>{{ greeting }}, Manager </h2>
+    {% if dash_pending.bookings or dash_pending.orders %}
+    <p><strong style="color:var(--red)">{{ dash_pending.bookings }}</strong> booking{{ dash_pending.bookings|pluralize }} to confirm · <strong style="color:var(--red)">{{ dash_pending.orders }}</strong> order{{ dash_pending.orders|pluralize }} to review.</p>
+    {% else %}
+    <p>All caught up — every order and booking is confirmed. Here's today's picture.</p>
+    {% endif %}
+  </div>
   <a href="{% url 'm_offline_order' %}" class="btn-solid"><i class="bi bi-plus-lg"></i> Create Offline Order</a>
 </div>
+
+{% if dash_pending.bookings or dash_pending.orders %}
+<div class="notif-banner">
+  <i class="bi bi-bell-fill"></i>
+  <span><strong>{{ dash_pending.bookings }}</strong> booking{{ dash_pending.bookings|pluralize }} and <strong>{{ dash_pending.orders }}</strong> order{{ dash_pending.orders|pluralize }} waiting for your confirmation</span>
+  <a href="{% url 'm_bookings' %}"><b>Open Bookings </b>or</a>
+  <a href="{% url 'm_orders' %}"><b>Open Orders</b></a>
+</div>
+{% endif %}
 
 <div class="stats-grid">
   {% for c in cards %}
   <div class="stat-card">
     <div class="stat-icon"><i class="bi {{ c.icon }}"></i></div>
-    <div><h3><span class="count" data-count="{{ c.value|floatformat:'0' }}">0</span></h3>
-      <p>{{ c.label }}</p><small>{{ c.note }}</small></div>
+    <div>
+      <h3><span class="count" data-count="{{ c.value|floatformat:'0' }}">0</span></h3>
+      <p>{{ c.label }}</p>
+      <small>{{ c.note }}</small>
+    </div>
   </div>
   {% endfor %}
 </div>
 
 <div class="card chart-card">
   <div class="card-head">
-    <div><h3>Revenue Performance</h3>
-      <p>{{ series.start }} — {{ series.end }} · Total <strong>৳{{ series.total|floatformat:0 }}</strong> from {{ series.orders_total }} orders</p></div>
+    <div>
+      <h3>Revenue Performance</h3>
+      <p>{{ series.start }} — {{ series.end }} · Total <strong>৳{{ series.total|floatformat:0 }}</strong> from {{ series.orders_total }} orders</p>
+    </div>
     <div class="range-tabs">
       <a class="{% if range_sel == 'week' %}active{% endif %}" href="?range=week">This Week</a>
       <a class="{% if range_sel == '7' %}active{% endif %}" href="?range=7">7 Days</a>
@@ -37,21 +57,27 @@
     <div class="table-wrap"><table class="table">
       <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
       <tbody>{% for o in recent_orders %}
-        <tr><td><a class="link" href="{% url 'm_order_detail' o.pk %}">{{ o.order_id }}</a></td>
-          <td>{{ o.customer.name }}</td><td>৳{{ o.total|floatformat:0 }}</td>
-          <td><span class="status-pill {{ o.status }}">{{ o.get_status_display }}</span></td></tr>
+        <tr>
+          <td><a class="link" href="{% url 'm_order_detail' o.pk %}">{{ o.order_id }}</a></td>
+          <td>{{ o.customer.name }}</td>
+          <td>৳{{ o.total|floatformat:0 }}</td>
+          <td><span class="status-pill {{ o.status }}">{{ o.get_status_display }}</span></td>
+        </tr>
       {% empty %}<tr><td colspan="4" class="td-empty">No orders yet.</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
   <div class="card">
-    <div class="card-head"><h3>Latest Bookings <span class="badge-red">{{ pending_bookings }} pending</span></h3>
-      <a class="link" href="{% url 'm_bookings' %}">View all</a></div>
+    <div class="card-head"><h3>Latest Bookings <span class="badge-red">{{ pending_bookings }} pending</span></h3><a class="link" href="{% url 'm_bookings' %}">View all</a></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th>ID</th><th>Customer</th><th>Service</th><th>Date</th><th>Status</th></tr></thead>
       <tbody>{% for b in recent_bookings %}
-        <tr><td>{{ b.booking_id }}</td><td>{{ b.name }}</td>
-          <td>{{ b.service|default:"—" }}</td><td>{{ b.booking_date|date:"d M" }}</td>
-          <td><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td></tr>
+        <tr>
+          <td>{{ b.booking_id }}</td>
+          <td>{{ b.name }}</td>
+          <td>{{ b.service|default:"—" }}</td>
+          <td>{{ b.booking_date|date:"d M" }}</td>
+          <td><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td>
+        </tr>
       {% empty %}<tr><td colspan="5" class="td-empty">No bookings yet.</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
@@ -62,10 +88,13 @@
   <div class="table-wrap"><table class="table">
     <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>State</th><th></th></tr></thead>
     <tbody>{% for p in low_stock %}
-      <tr><td>{{ p.name }}</td><td>{{ p.category.name }}</td><td>{{ p.stock }}</td>
-        <td><span class="status-pill {% if p.stock == 0 %}cancelled{% elif p.is_low_stock %}rescheduled{% else %}completed{% endif %}">
-          {% if p.stock == 0 %}Out of stock{% elif p.is_low_stock %}Low stock{% else %}In stock{% endif %}</span></td>
-        <td><a class="btn-ghost-dark btn-sm" href="{% url 'm_product_edit' p.pk %}">Restock</a></td></tr>
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category.name }}</td>
+        <td>{{ p.stock }}</td>
+        <td><span class="status-pill {% if p.stock == 0 %}cancelled{% elif p.is_low_stock %}rescheduled{% else %}completed{% endif %}">{% if p.stock == 0 %}Out of stock{% elif p.is_low_stock %}Low stock{% else %}In stock{% endif %}</span></td>
+        <td><a class="btn-ghost-dark btn-sm" href="{% url 'm_product_edit' p.pk %}">Restock</a></td>
+      </tr>
     {% empty %}<tr><td colspan="5" class="td-empty">Everything is well stocked. 🎉</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
