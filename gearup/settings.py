@@ -9,8 +9,16 @@ def env_bool(name, default='False'):
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-local-dev-key')
 DEBUG = env_bool('DJANGO_DEBUG', 'True')
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
-    'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
+
+# Explicitly add your domain here
+ALLOWED_HOSTS = [
+    'gearupmotocumilla.com',
+    'www.gearupmotocumilla.com',
+    '144.79.133.133',
+    'localhost',
+    '127.0.0.1',
+    '*',  # Temporary wildcard to ensure connection
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
