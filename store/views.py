@@ -14,12 +14,9 @@ from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, CheckoutForm, ContactForm
 from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order,
-                     OrderItem, Product, Review, Service, ServiceBooking, Worker)
-from .throttle import rate_limit
-
-from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order,
                      OrderItem, Product, Review, Service, ServiceBooking,
                      SiteSettings, Worker)
+from .throttle import rate_limit
 
 def _stats():
     return [
@@ -42,8 +39,9 @@ def home(request):
         'services': Service.objects.filter(is_active=True)[:6],
         'workers': Worker.objects.filter(is_active=True),
         'reviews': Review.objects.filter(is_active=True)[:6],
-        'offers': [o for o in Offer.objects.filter(is_active=True) if o.is_running][:3],
+        'offers': Offer.running()[:3],
         'stats': _stats(),
+        'form': ContactForm(),
     }
     return render(request, 'home.html', ctx)
 
@@ -128,20 +126,26 @@ def book_service(request):
     for i in range(7):
         d = today + timedelta(days=i)
         board = ServiceBooking.slot_board(d)
-        slot_days.append({'date': d, 'board': board, 'total': len(board),
-                          'free': sum(1 for s in board if not s['full'] and not s['blocked'])})
+        slot_days.append({
+            'date': d,
+            'board': board,
+            'total': len(board),
+            'free': sum(1 for s in board if not s['full'] and not s['blocked'] and not s.get('past')),
+        })
 
     # Per day: anything bookable? when is the next free slot? group by period.
     def _period(t):
         return 'Morning' if t.hour < 12 else ('Afternoon' if t.hour < 17 else 'Evening')
 
     for idx, day_info in enumerate(slot_days):
-        day_info['any_left'] = any(not s['full'] and not s['blocked'] for s in day_info['board'])
+        day_info['any_left'] = any(
+            not s['full'] and not s['blocked'] and not s.get('past') for s in day_info['board']
+        )
         day_info['next_free'] = None
         for j in range(idx, len(slot_days)):
             later = slot_days[j]
             for s in later['board']:
-                if not s['full'] and not s['blocked']:
+                if not s['full'] and not s['blocked'] and not s.get('past'):
                     day_info['next_free'] = (f"{later['date'].strftime('%a, %d %b')} "
                                              f"at {s['time'].strftime('%I:%M %p')}")
                     break
@@ -149,7 +153,7 @@ def book_service(request):
                 break
         groups = {'Morning': [], 'Afternoon': [], 'Evening': []}
         for s in day_info['board']:
-            if not s['blocked']:
+            if not s['blocked'] and not s.get('past'):
                 groups[_period(s['time'])].append(s)
         day_info['periods'] = [(name, slots) for name, slots in groups.items() if slots]
 
@@ -161,7 +165,11 @@ def book_service(request):
     if request.method == 'POST':
         form = BookingForm(request.POST)
         if form.is_valid():
-            booking = form.save()
+            with transaction.atomic():
+                booking = form.save()
+            auth_bookings = list(request.session.get('authorized_bookings', []))
+            auth_bookings.append(booking.booking_id)
+            request.session['authorized_bookings'] = auth_bookings[-20:]
             return redirect(f'/booking/success/?bid={booking.booking_id}')
         messages.error(request, 'Please fix the highlighted fields and try again.')
     else:
@@ -172,8 +180,10 @@ def book_service(request):
 
 
 def booking_success(request):
-    bid = request.GET.get('bid', '')
-    booking = ServiceBooking.objects.filter(booking_id=bid).first()
+    bid = request.GET.get('bid', '').strip()
+    is_staff = request.user.is_authenticated and request.user.is_staff
+    authorized = is_staff or (bid and bid in request.session.get('authorized_bookings', []))
+    booking = ServiceBooking.objects.filter(booking_id=bid).first() if authorized else None
     return render(request, 'booking_success.html', {'booking': booking})
 
 
@@ -190,12 +200,12 @@ def place_order(request):
     except json.JSONDecodeError:
         items = []
     form = CheckoutForm(request.POST)
-    if not items:
-        messages.error(request, 'Your cart is empty.')
-        return redirect('checkout')
+    if not isinstance(items, list) or not items or not all(isinstance(it, dict) for it in items):
+        messages.error(request, 'Your cart is empty or invalid.')
+        return render(request, 'checkout.html', {'form': form})
     if not form.is_valid():
         messages.error(request, 'Please fill in every field correctly.')
-        return redirect('checkout')
+        return render(request, 'checkout.html', {'form': form})
 
     data = form.cleaned_data
     email = data['email'].strip().lower()
@@ -212,17 +222,21 @@ def place_order(request):
                     customer = Customer.objects.filter(email__iexact=email).first()
                     if customer is None:
                         raise ValueError('Could not save the customer record. Please try again.')
-            created_ok(customer, data)
+            else:
+                created_ok(customer, data)
 
             order = Order.objects.create(customer=customer, source='online',
                                          address=data['address'])
             total = Decimal('0')
             for it in items:
                 try:
-                    qty = max(1, int(it.get('qty', 1)))
+                    prod_id = int(it.get('id'))
+                    qty = int(it.get('qty', 1))
                 except (TypeError, ValueError):
-                    qty = 1
-                product = Product.objects.select_for_update().filter(pk=it.get('id')).first()
+                    raise ValueError('Invalid item in your cart. Please refresh and try again.')
+                if qty < 1 or qty > 999:
+                    raise ValueError('Quantity must be between 1 and 999.')
+                product = Product.objects.select_for_update().filter(pk=prod_id).first()
                 if not product:
                     raise ValueError('One of the products no longer exists.')
                 if product.stock < qty:
@@ -239,24 +253,38 @@ def place_order(request):
             order.save(update_fields=['subtotal', 'total'])
     except ValueError as exc:
         messages.error(request, str(exc))
-        return redirect('checkout')
+        return render(request, 'checkout.html', {'form': form})
     except (InvalidOperation, TypeError):
         messages.error(request, 'Something went wrong with your cart. Please try again.')
-        return redirect('checkout')
+        return render(request, 'checkout.html', {'form': form})
 
+    auth_orders = list(request.session.get('authorized_orders', []))
+    auth_orders.append(order.order_id)
+    request.session['authorized_orders'] = auth_orders[-20:]
     # Confirmation reaches the customer on WhatsApp when the manager confirms
     return redirect('order_success', order.order_id)
 
 
 def created_ok(customer, data):
-    """Keep customer contact details fresh on repeat orders."""
-    customer.name = data['name']
-    customer.phone = data['phone']
-    customer.address = data['address']
-    customer.save(update_fields=['name', 'phone', 'address'])
+    """Fill missing customer contact details on repeat orders without overwriting existing records."""
+    updated = []
+    if not customer.name and data.get('name'):
+        customer.name = data['name']
+        updated.append('name')
+    if not customer.phone and data.get('phone'):
+        customer.phone = data['phone']
+        updated.append('phone')
+    if not customer.address and data.get('address'):
+        customer.address = data['address']
+        updated.append('address')
+    if updated:
+        customer.save(update_fields=updated)
     return True
 
 
 def order_success(request, order_id):
+    is_staff = request.user.is_authenticated and request.user.is_staff
+    if not is_staff and order_id not in request.session.get('authorized_orders', []):
+        raise Http404('Order not found.')
     order = get_object_or_404(Order.objects.prefetch_related('items'), order_id=order_id)
     return render(request, 'order_success.html', {'order': order})

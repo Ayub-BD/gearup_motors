@@ -16,14 +16,20 @@
     if (!links) return;
     links.classList.add('open');
     if (overlay) overlay.classList.add('open');
-    if (toggle) toggle.innerHTML = '<i class="bi bi-x-lg"></i>';
+    if (toggle) {
+      toggle.innerHTML = '<i class="bi bi-x-lg"></i>';
+      toggle.setAttribute('aria-expanded', 'true');
+    }
     document.body.style.overflow = 'hidden'; // stop page scroll behind drawer
   }
   function closeNav() {
     if (!links) return;
     links.classList.remove('open');
     if (overlay) overlay.classList.remove('open');
-    if (toggle) toggle.innerHTML = '<i class="bi bi-list"></i>';
+    if (toggle) {
+      toggle.innerHTML = '<i class="bi bi-list"></i>';
+      toggle.setAttribute('aria-expanded', 'false');
+    }
     document.body.style.overflow = '';
   }
 
@@ -39,7 +45,7 @@
     });
     // Close with Escape key
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeNav();
+      if (e.key === 'Escape' && links.classList.contains('open')) closeNav();
     });
   }
 

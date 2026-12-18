@@ -10,7 +10,7 @@ def site_data(request):
         }
     except Exception:
         return {
-            'site': SiteSettings.load(),
+            'site': SiteSettings(),
             'footer_services': [],
             'footer_categories': [],
         }

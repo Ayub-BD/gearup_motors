@@ -13,13 +13,13 @@
 </head>
 <body class="login-body">
 <div class="login-card">
-    <a style="display:flex;align-items:center;gap:10px;margin-bottom:1.4rem;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.4rem;">
     <img src="{% static 'img/logo.png' %}" alt="GUM"
          style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;flex-shrink:0;box-shadow:0 2px 8px rgba(17,17,17,.1);">
     <span style="font:800 1.15rem 'Sora',sans-serif;color:#111;line-height:1.2;">GEAR&nbsp;UP <em style="font-style:normal;color:var(--red);">MOTORS</em>
       <span style="display:block;font:600 .6rem 'Inter',sans-serif;letter-spacing:.34em;color:var(--red);margin-top:3px;">MANAGER ACCESS</span>
     </span>
-  </a>
+  </div>
 
   {% if locked_out %}
   <div class="flash error"><i class="bi bi-lock-fill"></i> Too many failed attempts. Login is locked for 30 minutes.</div>

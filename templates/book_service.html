@@ -55,9 +55,19 @@
 
       {{ form.booking_date }}
       <h3>Your details</h3>
-      {{ form.name }} {{ form.email }} {{ form.phone }}
-      <div class="form-row-3">{{ form.bike_brand }} {{ form.bike_model }} {{ form.registration_number }}</div>
+      {{ form.name }}
+      {% if form.name.errors %}<small class="field-err">{{ form.name.errors.0 }}</small>{% endif %}
+      {{ form.email }}
+      {% if form.email.errors %}<small class="field-err">{{ form.email.errors.0 }}</small>{% endif %}
+      {{ form.phone }}
+      {% if form.phone.errors %}<small class="field-err">{{ form.phone.errors.0 }}</small>{% endif %}
+      <div class="form-row-3">
+        <div>{{ form.bike_brand }}{% if form.bike_brand.errors %}<small class="field-err">{{ form.bike_brand.errors.0 }}</small>{% endif %}</div>
+        <div>{{ form.bike_model }}{% if form.bike_model.errors %}<small class="field-err">{{ form.bike_model.errors.0 }}</small>{% endif %}</div>
+        <div>{{ form.registration_number }}{% if form.registration_number.errors %}<small class="field-err">{{ form.registration_number.errors.0 }}</small>{% endif %}</div>
+      </div>
       {{ form.service }}
+      {% if form.service.errors %}<small class="field-err">{{ form.service.errors.0 }}</small>{% endif %}
 
       <span class="f-label">1 - Pick a day *</span>
       {% if form.non_field_errors %}<small class="form-error">{{ form.non_field_errors.0 }}</small>{% endif %}
@@ -92,13 +102,17 @@
           {% for s in slots %}
           <label class="slot {% if s.full %}is-full{% endif %}">
             <input type="radio" name="booking_time" value="{{ s.time|date:'H:i' }}"
+                   {% if form.booking_time.value == s.time|date:'H:i' %}checked{% endif %}
                    {% if s.full %}disabled{% endif %}>
             <span class="slot-time">{{ s.time|time:'g:i A' }} - {{ s.end|time:'g:i A' }}</span>
             <small class="slot-left">{% if s.full %}Fully booked{% else %}{{ s.left }} bike{{ s.left|pluralize }} left{% endif %}</small>
           </label>
           {% endfor %}
+          {% empty %}
+          <p class="next-free"><i class="bi bi-clock-history"></i>
+            No remaining slots for today{% if day.next_free %} — next free slot: <strong>{{ day.next_free }}</strong>{% endif %}</p>
           {% endfor %}
-          {% if not day.any_left and day.next_free %}
+          {% if day.periods and not day.any_left and day.next_free %}
           <p class="next-free"><i class="bi bi-clock-history"></i>
             Fully booked for this day - next free slot: <strong>{{ day.next_free }}</strong></p>
           {% endif %}

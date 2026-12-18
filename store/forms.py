@@ -1,19 +1,37 @@
 import datetime as _dt
+import os
 from datetime import datetime, timedelta
 
 from django import forms
 from django.utils import timezone
 
-from .models import (Category, Offer, Product, Review, Service, ServiceBooking,
-                     SiteSettings, SlotBlock, Worker)
-
 from .models import (Brand, Category, Offer, Product, Review, Service, ServiceBooking,
                      SiteSettings, SlotBlock, Worker)
+
+ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+
+
+def validate_image_upload(uploaded):
+    """Enforce allowed extensions and max size on uploaded images."""
+    if not uploaded:
+        return uploaded
+    # Existing FieldFile instances on model edit don't carry content_type unless newly uploaded
+    if hasattr(uploaded, 'content_type'):
+        ext = os.path.splitext(uploaded.name or '')[1].lower()
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise forms.ValidationError('Please upload a JPG, PNG, or WebP image.')
+        if uploaded.size and uploaded.size > MAX_IMAGE_SIZE_BYTES:
+            raise forms.ValidationError('Image file size must be 5 MB or less.')
+    return uploaded
+
 
 class BaseStyledForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
+            if isinstance(field, forms.ImageField):
+                field.validators.append(validate_image_upload)
             if not isinstance(field.widget, (forms.CheckboxInput, forms.FileInput, forms.HiddenInput)):
                 field.widget.attrs.setdefault('placeholder', field.label)
 
@@ -71,6 +89,12 @@ class OfferForm(BaseStyledForm):
             'description': forms.Textarea(attrs={'rows': 3}),
             'categories': forms.CheckboxSelectMultiple,
         }
+
+    def clean_discount_percent(self):
+        val = self.cleaned_data.get('discount_percent')
+        if val is None or val < 1 or val > 100:
+            raise forms.ValidationError('Discount must be between 1% and 100%.')
+        return val
 
     def clean(self):
         cleaned = super().clean()
@@ -159,13 +183,19 @@ class SlotSettingsForm(BaseStyledForm):
 
     def clean(self):
         cleaned = super().clean()
-        self.instance.closed_days = ','.join(cleaned.get('closed_day_choices') or [])
         opens, closes = cleaned.get('open_time'), cleaned.get('close_time')
         if opens and closes and closes <= opens:
             self.add_error('close_time',
                 'Closing time must be AFTER the opening time (e.g. opens 9:00 AM, '
                 'closes 6:00 PM). A closing time before opening makes every day look closed.')
         return cleaned
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.closed_days = ','.join(self.cleaned_data.get('closed_day_choices') or [])
+        if commit:
+            instance.save()
+        return instance
 
 # ---------------- Public forms ----------------
 
@@ -207,12 +237,15 @@ class BookingForm(HoneypotMixin, forms.ModelForm):
         self._check_honeypot(cleaned)
         day, tm = cleaned.get('booking_date'), cleaned.get('booking_time')
         if day and tm:
-            today = timezone.localdate()
+            now_local = timezone.localtime()
+            today = now_local.date()
             if day < today or day > today + timedelta(days=6):
                 raise forms.ValidationError('Please pick a slot within the next 7 days.')
+            start = datetime.combine(day, tm)
+            if day == today and start <= now_local.replace(tzinfo=None):
+                raise forms.ValidationError('That time slot has already passed — please pick a later time.')
             cfg = SiteSettings.load()
             dur = timedelta(minutes=max(15, cfg.service_duration_minutes or 120))
-            start = datetime.combine(day, tm)
             end = start + dur
             # The service must fit inside workshop hours
             if start < datetime.combine(day, cfg.open_time) or end > datetime.combine(day, cfg.close_time):

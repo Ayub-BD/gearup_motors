@@ -10,7 +10,7 @@ const Cart = (() => {
     const found = list.find(i => i.id === Number(id));
     if (found) found.qty += qty; else list.push({id: Number(id), name, price: +price, qty});
     save(list);
-    toast(`<i class="bi bi-check-circle"></i>${name} added to cart`);
+    toast(`<i class="bi bi-check-circle"></i>${esc(name)} added to cart`);
     const badge = document.getElementById('cartCount');
     if (badge) { badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 300); }
   };
@@ -23,6 +23,9 @@ const Cart = (() => {
   const count = () => items().reduce((n, i) => n + i.qty, 0);
   const total = () => items().reduce((n, i) => n + i.price * i.qty, 0);
 
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
   const fmt = n => '৳' + n.toLocaleString('en-US');
   const toast = html => {
     const t = document.getElementById('toast'); if (!t) return;
@@ -38,17 +41,22 @@ const Cart = (() => {
     if (badge) badge.textContent = count();
     if (!wrap || !drawer) return;
     drawer.classList.toggle('has-items', list.length > 0);
-    wrap.innerHTML = list.map(i => `
+    wrap.innerHTML = list.map(i => {
+      const id = Number(i.id) || 0;
+      const price = Number(i.price) || 0;
+      const qty = Math.max(1, Number(i.qty) || 1);
+      return `
       <div class="cart-item">
-        <div><h4>${i.name}</h4><span class="ci-price">${fmt(i.price)}</span>
+        <div><h4>${esc(i.name)}</h4><span class="ci-price">${fmt(price)}</span>
           <div class="ci-qty">
-            <button type="button" data-dec="${i.id}">−</button>
-            <strong>${i.qty}</strong>
-            <button type="button" data-inc="${i.id}">+</button>
+            <button type="button" data-dec="${id}" aria-label="Decrease quantity">−</button>
+            <strong>${qty}</strong>
+            <button type="button" data-inc="${id}" aria-label="Increase quantity">+</button>
           </div></div>
-        <strong>${fmt(i.price * i.qty)}</strong>
-        <button class="ci-remove" data-rm="${i.id}" aria-label="Remove"><i class="bi bi-x-lg"></i></button>
-      </div>`).join('');
+        <strong>${fmt(price * qty)}</strong>
+        <button class="ci-remove" data-rm="${id}" aria-label="Remove"><i class="bi bi-x-lg"></i></button>
+      </div>`;
+    }).join('');
     const sub = document.getElementById('cartSubtotal');
     if (sub) sub.textContent = fmt(total());
   };
@@ -57,8 +65,14 @@ const Cart = (() => {
   document.addEventListener('DOMContentLoaded', () => {
     const drawer = document.getElementById('cartDrawer');
     const overlay = document.getElementById('cartOverlay');
-    const open = () => { drawer && drawer.classList.add('open'); overlay && overlay.classList.add('open'); };
-    const close = () => { drawer && drawer.classList.remove('open'); overlay && overlay.classList.remove('open'); };
+    const open = () => {
+      if (drawer) { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); }
+      overlay && overlay.classList.add('open');
+    };
+    const close = () => {
+      if (drawer) { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
+      overlay && overlay.classList.remove('open');
+    };
     document.getElementById('cartOpen')?.addEventListener('click', open);
     document.getElementById('cartClose')?.addEventListener('click', close);
     overlay?.addEventListener('click', close);

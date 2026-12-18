@@ -25,13 +25,13 @@
     </label>
 
     <a id="waWeb" style="background:#25D366"
-       class="btn-solid btn-block" href="{{ web_url }}" target="_blank" rel="noopener">
+       class="btn-solid btn-block" href="{{ web_url }}" target="_blank" rel="noopener noreferrer">
       <i class="bi bi-whatsapp"></i> Open WhatsApp Web &amp; Send</a>
     <p class="hint" style="margin:-.3rem 0 .9rem"><i class="bi bi-info-circle"></i>
       Opens WhatsApp Web in your browser with the chat &amp; message ready — press <strong>Send</strong> there.
       (First time only: scan the QR code at web.whatsapp.com with the shop phone.)</p>
 
-    <a id="waSend" class="btn-ghost-dark btn-block" href="{{ wa_url }}" target="_blank" rel="noopener">
+    <a id="waSend" class="btn-ghost-dark btn-block" href="{{ wa_url }}" target="_blank" rel="noopener noreferrer">
       <i class="bi bi-app"></i> Open WhatsApp App instead</a>
     <p class="hint"><i class="bi bi-info-circle"></i>
       Uses the installed WhatsApp Desktop app — if nothing happens, the app isn't installed;
@@ -45,7 +45,6 @@
   </div>
 </div>
 
-{{ message|json_script:"waMsgData" }}
 {{ message|json_script:"waMsgData" }}
 <script>
 (function () {

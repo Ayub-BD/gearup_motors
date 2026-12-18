@@ -1,4 +1,4 @@
-{% load static %}
+{% load static gum_tags %}
 <header class="nav-wrap" id="navWrap">
   <nav class="nav container-wide">
        <a href="{% url 'home' %}" class="brand">
@@ -12,12 +12,12 @@
           <i class="bi bi-x-lg"></i> Close
         </button>
       </li>
-      <li><a href="{% url 'home' %}">Home</a></li>
-      <li><a href="{% url 'shop' %}">Shop</a></li>
-      <li><a href="{% url 'services' %}">Services</a></li>
-      <li><a href="{% url 'about' %}">About</a></li>
-      <li><a href="{% url 'reviews' %}">Reviews</a></li>
-      <li><a href="{% url 'contact' %}">Contact</a></li>
+      <li><a href="{% url 'home' %}" class="{% nav_active 'home' request.resolver_match.url_name %}">Home</a></li>
+      <li><a href="{% url 'shop' %}" class="{% nav_active 'shop' request.resolver_match.url_name %}">Shop</a></li>
+      <li><a href="{% url 'services' %}" class="{% nav_active 'services' request.resolver_match.url_name %}">Services</a></li>
+      <li><a href="{% url 'about' %}" class="{% nav_active 'about' request.resolver_match.url_name %}">About</a></li>
+      <li><a href="{% url 'reviews' %}" class="{% nav_active 'reviews' request.resolver_match.url_name %}">Reviews</a></li>
+      <li><a href="{% url 'contact' %}" class="{% nav_active 'contact' request.resolver_match.url_name %}">Contact</a></li>
       <li class="nav-cta-mobile"><a class="btn btn-solid btn-sm" href="{% url 'book_service' %}">Book Service</a></li>
     </ul>
     <div class="nav-actions">
@@ -25,7 +25,7 @@
         <i class="bi bi-bag"></i><span class="cart-count" id="cartCount">0</span>
       </button> -->
       <a href="{% url 'book_service' %}" class="btn btn-solid btn-sm nav-book">Book Service</a>
-      <button class="icon-btn burger" id="navToggle" aria-label="Open menu"><i class="bi bi-list"></i></button>
+      <button class="icon-btn burger" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><i class="bi bi-list"></i></button>
     </div>
   </nav>
 </header>

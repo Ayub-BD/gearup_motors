@@ -18,23 +18,13 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import (CategoryForm, OfferForm, ProductForm, ReviewForm, ServiceForm,
-                    SiteSettingsForm, SlotSettingsForm, WorkerForm)
-from .models import (Category, Customer, DailyRevenue, Offer, Order, OrderItem,
-                     Product, Review, Service, ServiceBooking, SiteSettings,
-                     SlotBlock, Worker)
-from .whatsapp import (booking_message, normalize_phone, order_message,
-                       phone_is_valid_bd, wa_link)
-
-from .models import (Brand, Category, Customer, DailyRevenue, Offer, Order, OrderItem,
-                     Product, Review, Service, ServiceBooking, SiteSettings,
-                     SlotBlock, Worker)
 from .forms import (BrandForm, CategoryForm, OfferForm, ProductForm, ReviewForm,
                     ServiceForm, SiteSettingsForm, SlotSettingsForm, WorkerForm)
-
 from .models import (Attendance, Brand, Category, Customer, DailyRevenue, Offer,
                      Order, OrderItem, Product, Review, Service, ServiceBooking,
                      SiteSettings, SlotBlock, Worker)
+from .whatsapp import (booking_message, normalize_phone, order_message,
+                       phone_is_valid_bd, wa_link)
 
 
 def manager_required(view):
@@ -199,29 +189,52 @@ def m_order_detail(request, pk):
 @manager_required
 @require_POST
 def m_order_status(request, pk):
-    order = get_object_or_404(Order, pk=pk)
     new = request.POST.get('status', '')
     if new not in dict(Order.STATUS):
         messages.error(request, 'Invalid status.')
         return redirect('m_order_detail', pk=pk)
-    old = order.status
-    order.status = new
-    today = timezone.localdate()
-    if new == 'completed' and not order.revenue_recorded:
-        DailyRevenue.record(today, order.total, 1)
-        order.revenue_recorded = True
-    if new == 'cancelled':
-        revenue_day = order.updated_at.date() if order.revenue_recorded else today
-        if old == 'completed' and order.revenue_recorded:
-            DailyRevenue.remove(revenue_day, order.total, 1)
-            order.revenue_recorded = False
-        if not order.stock_restored:
-            for item in order.items.all():
-                if item.product:
-                    item.product.stock += item.quantity
-                    item.product.save(update_fields=['stock'])
-            order.stock_restored = True
-    order.save()
+    try:
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update().select_related('customer'), pk=pk
+            )
+            old = order.status
+            today = timezone.localdate()
+
+            if old == 'cancelled' and new != 'cancelled' and order.stock_restored:
+                for item in order.items.select_related('product'):
+                    if item.product_id:
+                        prod = Product.objects.select_for_update().get(pk=item.product_id)
+                        if prod.stock < item.quantity:
+                            raise ValueError(
+                                f'Cannot reopen order: only {prod.stock} left in stock for "{prod.name}".'
+                            )
+                        prod.stock -= item.quantity
+                        prod.save(update_fields=['stock'])
+                order.stock_restored = False
+
+            if new == 'completed' and not order.revenue_recorded:
+                DailyRevenue.record(today, order.total, 1)
+                order.revenue_recorded = True
+            elif new == 'cancelled':
+                if order.revenue_recorded:
+                    revenue_day = timezone.localtime(order.updated_at).date()
+                    DailyRevenue.remove(revenue_day, order.total, 1)
+                    order.revenue_recorded = False
+                if not order.stock_restored:
+                    for item in order.items.select_related('product'):
+                        if item.product_id:
+                            prod = Product.objects.select_for_update().get(pk=item.product_id)
+                            prod.stock += item.quantity
+                            prod.save(update_fields=['stock'])
+                    order.stock_restored = True
+
+            order.status = new
+            order.save()
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return _safe_next(request, 'm_order_detail', pk=pk)
+
     messages.success(request, f'Order {order.order_id} marked as {order.get_status_display()}.')
     if new != old and new in WHATSAPP_ORDER_STATUSES:
         # Auto-open WhatsApp Web in the form's new tab — message pre-composed.
@@ -268,8 +281,8 @@ def m_offline_order(request):
         name = request.POST.get('name', '').strip()
         phone = request.POST.get('phone', '').strip()
         email = request.POST.get('email', '').strip()
-        if not items:
-            messages.error(request, 'Add at least one product.')
+        if not isinstance(items, list) or not items or not all(isinstance(it, dict) for it in items):
+            messages.error(request, 'Add at least one valid product.')
             return redirect('m_offline_order')
         if not name or not phone:
             messages.error(request, 'Customer name and phone are required.')
@@ -298,16 +311,22 @@ def m_offline_order(request):
                 total = Decimal('0')
                 for it in items:
                     try:
-                        qty = max(1, int(it.get('qty', 1)))
+                        prod_id = int(it.get('id'))
+                        qty = int(it.get('qty', 1))
                     except (TypeError, ValueError):
-                        qty = 1
+                        raise ValueError('Invalid product or quantity in cart.')
+                    if qty < 1 or qty > 999:
+                        raise ValueError('Quantity must be between 1 and 999.')
+                    raw_price = it.get('price')
+                    if raw_price in (None, ''):
+                        raise ValueError('Every item must have a valid price.')
                     try:
-                        price = Decimal(str(it.get('price', '0')))
+                        price = Decimal(str(raw_price))
                     except (TypeError, ValueError, InvalidOperation):
-                        price = Decimal('0')
+                        raise ValueError('Invalid item price.')
                     if price < 0:
                         raise ValueError('Price cannot be negative.')
-                    product = Product.objects.select_for_update().filter(pk=it.get('id')).first()
+                    product = Product.objects.select_for_update().filter(pk=prod_id).first()
                     if not product:
                         raise ValueError('A selected product no longer exists.')
                     if product.stock < qty:
@@ -507,7 +526,7 @@ def m_inventory(request):
     # the offer logic lives on the model. Running offers are fetched once.
     running = list(Offer.running().prefetch_related('categories'))
     sale = Decimal('0')
-    for p in Product.objects.only('price', 'stock'):
+    for p in Product.objects.only('price', 'stock', 'category_id'):
         best = max((o for o in running if o.applies_to(p)),
                    key=lambda o: o.discount_percent, default=None)
         price = p.price
@@ -530,7 +549,8 @@ def m_inventory(request):
 @manager_required
 def m_services(request):
     return render(request, 'dashboard/services.html', {
-        'dash_title': 'Services', 'services': Service.objects.all()})
+        'dash_title': 'Services',
+        'services': Service.objects.annotate(booking_count=Count('bookings'))})
 
 
 @manager_required
@@ -915,7 +935,7 @@ def m_booking_assign(request, pk):
     booking.assigned_workers.set(Worker.objects.filter(pk__in=ids))
     names = ', '.join(w.name for w in booking.assigned_workers.all()) or 'Unassigned'
     messages.success(request, f'{booking.booking_id} team: {names}.')
-    return redirect(request.POST.get('next') or 'm_bookings')
+    return _safe_next(request, 'm_bookings')
 
 @manager_required
 def m_reviews(request):
@@ -951,7 +971,7 @@ def m_review_delete(request, pk):
 @manager_required
 def m_offers(request):
     return render(request, 'dashboard/offers.html', {
-        'dash_title': 'Offers', 'offers': Offer.objects.all()})
+        'dash_title': 'Offers', 'offers': Offer.objects.prefetch_related('categories')})
 
 
 @manager_required
@@ -1003,7 +1023,7 @@ def m_analytics(request):
     for _ in range(11):
         month_start = (month_start - timedelta(days=1)).replace(day=1)
     rows = (Order.objects.exclude(status='cancelled')
-            .filter(created_at__gte=month_start)
+            .filter(created_at__date__gte=month_start)
             .annotate(m=TruncMonth('created_at')).values('m')
             .annotate(revenue=Sum('total'), orders=Count('id')))
     by_month = {timezone.localtime(r['m']).strftime('%Y-%m'): r for r in rows}
@@ -1020,7 +1040,7 @@ def m_analytics(request):
                      .aggregate(t=Sum('total'))['t'] or 0)
     total_orders = Order.objects.count()
     month_revenue = (Order.objects.exclude(status='cancelled')
-                     .filter(created_at__gte=today.replace(day=1))
+                     .filter(created_at__date__gte=today.replace(day=1))
                      .aggregate(t=Sum('total'))['t'] or 0)
     best_day = DailyRevenue.objects.order_by('-revenue').first()
 

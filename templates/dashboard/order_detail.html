@@ -35,7 +35,7 @@
     </div>
     <div class="card">
       <div class="card-head"><h3>Update status</h3></div>
-     <form method="post" action="{% url 'm_order_status' order.pk %}" target="_blank">
+     <form method="post" action="{% url 'm_order_status' order.pk %}" class="js-wa-status-form" data-wa-statuses="confirmed,ready,completed,cancelled">
         {% csrf_token %}
         <input type="hidden" name="next" value="{% url 'm_order_detail' order.pk %}">
         <select name="status">

@@ -7,8 +7,8 @@
     <input name="q" value="{{ q }}" placeholder="Search ID, name, phone, bike…">
     <input type="hidden" name="status" value="{{ status }}"></form>
   <div class="range-tabs">
-    <a class="{% if not status %}active{% endif %}" href="{% url 'm_bookings' %}">All</a>
-    {% for v, l in statuses %}<a class="{% if status == v %}active{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}
+    <a class="{% if not status %}active{% endif %}" href="{% url 'm_bookings' %}{% if q %}?q={{ q|urlencode }}{% endif %}">All</a>
+    {% for v, l in statuses %}<a class="{% if status == v %}active{% endif %}" href="?status={{ v }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ l }}</a>{% endfor %}
   </div>
 </div>
 <div class="card">
@@ -43,11 +43,11 @@
         <td data-label="Time">{{ b.booking_time|time:"g:i A" }}</td>
         <td data-label="Status"><span class="status-pill {{ b.status }}">{{ b.get_status_display }}</span></td>
         <td data-label="Set status">
-          <form class="status-form" method="post" action="{% url 'm_booking_status' b.pk %}" target="_blank">
+          <form class="status-form js-wa-status-form" method="post" action="{% url 'm_booking_status' b.pk %}" data-wa-statuses="confirmed,rejected,rescheduled,completed,cancelled">
             {% csrf_token %}
-            <select name="status">{% for v, l in statuses %}
+            <select name="status" aria-label="Status for {{ b.booking_id }}">{% for v, l in statuses %}
               <option value="{{ v }}" {% if b.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-            <button class="btn-solid btn-sm"><i class="bi bi-check-lg"></i></button>
+            <button class="btn-solid btn-sm" aria-label="Update status for {{ b.booking_id }}" title="Update status"><i class="bi bi-check-lg"></i></button>
           </form></td>
       </tr>
     {% empty %}<tr><td colspan="9" class="td-empty">No bookings found.</td></tr>{% endfor %}</tbody>

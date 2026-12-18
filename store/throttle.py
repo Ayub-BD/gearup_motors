@@ -2,9 +2,19 @@
 import time
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
+
+
+def _client_ip(request):
+    """Return client IP; only trust X-Forwarded-For when explicitly enabled."""
+    if getattr(settings, 'TRUST_X_FORWARDED_FOR', False):
+        xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+        if xff:
+            return xff.split(',')[0].strip() or 'unknown'
+    return request.META.get('REMOTE_ADDR', '') or 'unknown'
 
 
 def rate_limit(limit=5, window=600, message=None, redirect_to=None):
@@ -13,8 +23,7 @@ def rate_limit(limit=5, window=600, message=None, redirect_to=None):
         @wraps(view)
         def wrapper(request, *args, **kwargs):
             if request.method == 'POST':
-                ip = (request.META.get('HTTP_X_FORWARDED_FOR', '')
-                      or request.META.get('REMOTE_ADDR', '')).split(',')[0].strip() or 'unknown'
+                ip = _client_ip(request)
                 key = f'gum-rl-{view.__name__}-{ip}'
                 now = time.monotonic()
                 hits = [t for t in (cache.get(key) or []) if now - t < window]

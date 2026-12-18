@@ -1,5 +1,7 @@
 """Creates a manager account, site settings, and realistic demo data (all real DB rows)."""
+import os
 import random
+import secrets
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -65,9 +67,15 @@ class Command(BaseCommand):
         SiteSettings.load()
 
         if not User.objects.filter(username='manager').exists():
+            password = os.environ.get('DJANGO_MANAGER_PASSWORD') or secrets.token_urlsafe(12)
             User.objects.create_superuser('manager', 'manager@gearupmotors.com',
-                                          'gearup123')
-            self.stdout.write(self.style.SUCCESS('Manager account → manager / gearup123'))
+                                          password)
+            if os.environ.get('DJANGO_MANAGER_PASSWORD'):
+                self.stdout.write(self.style.SUCCESS('Manager account created for username "manager".'))
+            else:
+                self.stdout.write(self.style.SUCCESS(
+                    f'Manager account created → manager / {password} (change this password after first login)'
+                ))
 
         cats = {}
         for name in CATS:

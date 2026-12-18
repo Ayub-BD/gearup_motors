@@ -1,13 +1,35 @@
 /* GEAR UP MOTORS - manager dashboard (v6) */
 (function () {
+  // Safe delete confirmations without inline JS interpolation
+  document.addEventListener('submit', e => {
+    const confirmForm = e.target.closest('form[data-confirm]');
+    if (confirmForm && !window.confirm(confirmForm.dataset.confirm)) {
+      e.preventDefault();
+      return;
+    }
+    const waForm = e.target.closest('.js-wa-status-form');
+    if (waForm) {
+      const sel = waForm.querySelector('select[name="status"]');
+      const waStatuses = (waForm.dataset.waStatuses || '').split(',').filter(Boolean);
+      if (sel && waStatuses.includes(sel.value)) {
+        waForm.setAttribute('target', '_blank');
+      } else {
+        waForm.removeAttribute('target');
+      }
+    }
+  });
+
   // Mobile sidebar drawer
   const side = document.getElementById('side');
   const overlay = document.getElementById('sideOverlay');
-  document.getElementById('sideToggle')?.addEventListener('click', () => {
+  const sideToggle = document.getElementById('sideToggle');
+  sideToggle?.addEventListener('click', () => {
     side.classList.add('open'); overlay.classList.add('open');
+    sideToggle.setAttribute('aria-expanded', 'true');
   });
   overlay?.addEventListener('click', () => {
     side.classList.remove('open'); overlay.classList.remove('open');
+    sideToggle?.setAttribute('aria-expanded', 'false');
   });
 
   // Animated counters
@@ -61,6 +83,9 @@
     grid.dataset.posInit = '1';
 
     const TK = '\u09F3';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
     const fmt = n => TK + Number(n || 0).toLocaleString('en-US');
     let lines = [];
 
@@ -80,18 +105,22 @@
     };
 
     const renderLines = () => {
-      linesEl.innerHTML = lines.map(l => `
+      linesEl.innerHTML = lines.map(l => {
+        const id = Number(l.id) || 0;
+        const price = l.price === '' || l.price === null ? '' : Number(l.price);
+        return `
         <div class="pos-line">
-          <div><strong>${l.name}</strong></div>
+          <div><strong>${esc(l.name)}</strong></div>
           <div class="pos-line-right">
             <input type="number" min="0" step="1" placeholder="price"
-                   class="pos-price" data-id="${l.id}" value="${l.price}"
+                   class="pos-price" data-id="${id}" value="${esc(price)}"
                    style="width:100px;margin:0;padding:7px 10px;text-align:right;">
-            <button type="button" data-minus="${l.id}">-</button>
-            <button type="button" data-plus="${l.id}">+</button>
-            <button type="button" class="danger" data-del="${l.id}">x</button>
+            <button type="button" data-minus="${id}" aria-label="Decrease quantity">-</button>
+            <button type="button" data-plus="${id}" aria-label="Increase quantity">+</button>
+            <button type="button" class="danger" data-del="${id}" aria-label="Remove item">x</button>
           </div>
-        </div>`).join('') ||
+        </div>`;
+      }).join('') ||
         '<p class="muted">Click products on the left to add them, then set each price.</p>';
       updateTotals();
     };

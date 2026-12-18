@@ -10,31 +10,32 @@
   <div class="container">
     <form class="shop-toolbar" method="get" data-aos="fade-up">
       <div class="search-box"><i class="bi bi-search"></i>
-        <input type="text" name="q" value="{{ q }}" placeholder="Search parts & gear…"></div>
-      <select name="stock" onchange="this.form.submit()">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search parts & gear…" aria-label="Search parts and gear"></div>
+      <select name="stock" onchange="this.form.submit()" aria-label="Filter by stock status">
         <option value="">All stock</option>
         <option value="in" {% if stock_f == 'in' %}selected{% endif %}>In stock</option>
         <option value="out" {% if stock_f == 'out' %}selected{% endif %}>Out of stock</option>
       </select>
-      {% if q or selected_cat or stock_f %}<a class="btn btn-outline-dark btn-sm" href="{% url 'shop' %}">Clear</a>{% endif %}
+      {% if q or selected_cat or selected_brand or stock_f %}<a class="btn btn-outline-dark btn-sm" href="{% url 'shop' %}">Clear</a>{% endif %}
       <input type="hidden" name="category" value="{{ selected_cat }}">
+      <input type="hidden" name="brand" value="{{ selected_brand }}">
     </form>
 
     <div class="cat-pills" data-aos="fade-up">
       <a class="pill {% if not selected_cat %}active{% endif %}"
-         href="{% if selected_brand %}?brand={{ selected_brand }}{% else %}{% url 'shop' %}{% endif %}">All</a>
+         href="?{% if selected_brand %}brand={{ selected_brand|urlencode }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}{% if stock_f %}stock={{ stock_f|urlencode }}{% endif %}">All</a>
       {% for c in categories %}
       <a class="pill {% if selected_cat == c.slug %}active{% endif %}"
-         href="?{% if selected_brand %}brand={{ selected_brand }}&{% endif %}category={{ c.slug }}">{{ c.name }} <small>{{ c.n }}</small></a>
+         href="?category={{ c.slug|urlencode }}{% if selected_brand %}&brand={{ selected_brand|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% if stock_f %}&stock={{ stock_f|urlencode }}{% endif %}">{{ c.name }} <small>{{ c.n }}</small></a>
       {% endfor %}
     </div>
    
     <div class="cat-pills" data-aos="fade-up">
       <a class="pill {% if not selected_brand %}active{% endif %}"
-         href="{% if selected_cat %}?category={{ selected_cat }}{% else %}{% url 'shop' %}{% endif %}">All brands</a>
+         href="?{% if selected_cat %}category={{ selected_cat|urlencode }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}{% if stock_f %}stock={{ stock_f|urlencode }}{% endif %}">All brands</a>
       {% for b in brands %}
       <a class="pill {% if selected_brand == b.slug %}active{% endif %}"
-         href="?{% if selected_cat %}category={{ selected_cat }}&{% endif %}brand={{ b.slug }}">{{ b.name }} <small>{{ b.n }}</small></a>
+         href="?brand={{ b.slug|urlencode }}{% if selected_cat %}&category={{ selected_cat|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% if stock_f %}&stock={{ stock_f|urlencode }}{% endif %}">{{ b.name }} <small>{{ b.n }}</small></a>
       {% endfor %}
     </div>
 
@@ -44,10 +45,10 @@
     </div>
     <div class="pagination">
       {% if page_obj.has_previous %}
-        <a class="btn btn-outline-dark btn-sm" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-arrow-left"></i> Prev</a>{% endif %}
+        <a class="btn btn-outline-dark btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"><i class="bi bi-arrow-left"></i> Prev</a>{% endif %}
       <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
       {% if page_obj.has_next %}
-        <a class="btn btn-outline-dark btn-sm" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next <i class="bi bi-arrow-right"></i></a>{% endif %}
+        <a class="btn btn-outline-dark btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next <i class="bi bi-arrow-right"></i></a>{% endif %}
     </div>
     {% else %}
     <div class="empty-state"><i class="bi bi-search"></i><h3>No products found</h3>

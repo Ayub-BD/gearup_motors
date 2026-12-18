@@ -3,11 +3,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" type="image/png" href="{% static 'img/favig.jpg' %}">
+<link rel="icon" type="image/jpeg" href="{% static 'img/favig.jpg' %}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="same-origin">
 <title>{% block title %}{{ dash_title|default:"Dashboard" }} · GUM Manager{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
 </head>
 <body>
@@ -54,10 +55,10 @@
 
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn" id="sideToggle" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <button class="icon-btn" id="sideToggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side"><i class="bi bi-list"></i></button>
       <h1>{{ dash_title|default:"Dashboard" }}</h1>
       <div class="topbar-right">
-        <a href="/" class="btn-ghost-dark btn-sm" target="_blank"><i class="bi bi-box-arrow-up-right"></i> View Site</a>
+        <a href="{% url 'home' %}" class="btn-ghost-dark btn-sm" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> View Site</a>
         <span class="manager-chip"><i class="bi bi-person-circle"></i> {{ request.user.username|capfirst }}</span>
       </div>
     </header>

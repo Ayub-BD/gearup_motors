@@ -71,8 +71,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.1rem); text-transform: uppercase; }
   position: relative; padding: 4px 0; transition: opacity .2s, color .3s; }
 .nav-links a::after { content: ""; position: absolute; left: 0; bottom: -2px; height: 2px;
   width: 0; background: var(--red); transition: width .3s var(--ease); }
-.nav-links a:hover { opacity: 1; }
-.nav-links a:hover::after { width: 100%; }
+.nav-links a:hover, .nav-links a.active { opacity: 1; }
+.nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
 .nav-actions { display: flex; align-items: center; gap: 1.1rem; color: var(--nav-ink); }
 .cart-count { position: absolute; top: -7px; right: -9px; background: var(--red); color: #fff;
   font: 700 .68rem var(--font-body); min-width: 18px; height: 18px; border-radius: 9px;
@@ -624,3 +624,32 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--red)
 .team-swiper .team-card { width: 100%; margin: 0; }
 .team-swiper .swiper-pagination-bullet { background: #ccc; opacity: 1; }
 .team-swiper .swiper-pagination-bullet-active { background: var(--red); }
+
+/* ---- Accessibility & polish (preserves design identity) ---- */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+.pill:focus-visible,
+.day-chip:focus-visible,
+.slot:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+.p-card {
+  box-shadow: 0 4px 16px rgba(17, 17, 17, .03);
+}
+.service-card {
+  box-shadow: 0 4px 16px rgba(17, 17, 17, .03);
+}
+.p-actions {
+  margin-top: auto;
+  padding-top: .8rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

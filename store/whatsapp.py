@@ -134,21 +134,3 @@ def booking_message(booking):
         lines += ['', 'Want another slot? Book again on our website or just reply here.']
     lines += [L, '', '— GEAR UP MOTORS Workshop 🏍']
     return '\n'.join(lines)
-
-
-def booking_message(booking):
-    lines = ['🏍 *GEAR UP MOTORS*', '',
-             BOOKING_HEADERS.get(booking.status, '🔔 *BOOKING UPDATE*'), '',
-             f'*Booking ID:* {booking.booking_id}',
-             f'*Customer:* {booking.name}',
-             f'*Bike:* {booking.bike} ({booking.registration_number})',
-             f'*Service:* {booking.service or "General Service"}']
-    if booking.status in ('confirmed', 'rescheduled', 'pending', 'ready'):
-        lines += [f'*Date:* {booking.booking_date.strftime("%a, %d %b %Y")}',
-                  f'*Time:* {booking.booking_time.strftime("%I:%M %p")}']
-    if booking.status == 'confirmed':
-        lines += ['', 'Please arrive 10 minutes early with your bike papers. 🛠']
-    if booking.status in ('rejected', 'cancelled'):
-        lines += ['', 'Want another slot? Book again on our website or just reply here.']
-    lines += ['', '— GEAR UP MOTORS Workshop']
-    return '\n'.join(lines)

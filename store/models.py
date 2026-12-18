@@ -1,4 +1,5 @@
-import random
+import os
+import secrets
 import string
 import uuid
 from decimal import Decimal
@@ -37,8 +38,16 @@ class Category(TimeStamped):
         return self.name
 
 
+def _safe_upload_filename(folder, filename):
+    base = os.path.basename(filename or 'image')
+    stem, ext = os.path.splitext(base)
+    clean_stem = slugify(stem)[:60] or 'file'
+    clean_ext = ext.lower()[:10]
+    return f'{folder}/{uuid.uuid4().hex[:10]}_{clean_stem}{clean_ext}'
+
+
 def product_image_path(instance, filename):
-    return f'products/{uuid.uuid4().hex[:10]}_{filename}'
+    return _safe_upload_filename('products', filename)
 
 
 class Brand(TimeStamped):
@@ -130,8 +139,11 @@ class Product(TimeStamped):
         offer = self.best_offer
         if not offer:
             return self.price
-        return (self.price * Decimal(100 - offer.discount_percent) / Decimal(100)
-                ).quantize(Decimal('0.01'))
+        discount = min(100, max(0, int(offer.discount_percent or 0)))
+        return max(
+            Decimal('0.00'),
+            (self.price * Decimal(100 - discount) / Decimal(100)).quantize(Decimal('0.01')),
+        )
 
     @property
     def display_old_price(self):
@@ -190,7 +202,7 @@ class Customer(TimeStamped):
 
     @property
     def total_spent(self):
-        agg = self.orders.exclude(status__in=('cancelled', 'rejected')).aggregate(t=models.Sum('total'))
+        agg = self.orders.exclude(status='cancelled').aggregate(t=models.Sum('total'))
         return agg['t'] or 0
 
     def __str__(self):
@@ -221,7 +233,7 @@ class Order(TimeStamped):
         while True:
             candidate = 'GUM-{}-{}'.format(
                 timezone.localdate().strftime('%y%m%d'),
-                ''.join(random.choices(string.digits, k=5)),
+                ''.join(secrets.choice(string.digits) for _ in range(5)),
             )
             if not Order.objects.filter(order_id=candidate).exists():
                 return candidate
@@ -283,7 +295,9 @@ class ServiceBooking(TimeStamped):
 
     def _generate_booking_id(self):
         while True:
-            candidate = 'GBK-' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            candidate = 'GBK-' + ''.join(
+                secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6)
+            )
             if not ServiceBooking.objects.filter(booking_id=candidate).exists():
                 return candidate
 
@@ -319,6 +333,10 @@ class ServiceBooking(TimeStamped):
 
         blocked = set(SlotBlock.objects.filter(date=day).values_list('time', flat=True))
 
+        now_local = timezone.localtime()
+        today_local = now_local.date()
+        now_naive = now_local.replace(tzinfo=None)
+
         slots = []
         t = datetime.combine(day, cfg.open_time)
         close_dt = datetime.combine(day, cfg.close_time)
@@ -326,9 +344,10 @@ class ServiceBooking(TimeStamped):
             end = t + dur
             overlapping = sum(1 for (s, e) in bookings if s < end and e > t)
             free = max(0, spots - overlapping)
+            is_past = (day == today_local and t <= now_naive)
             slots.append({'time': t.time(), 'end': end.time(), 'booked': overlapping,
                           'left': free, 'full': free <= 0,
-                          'blocked': t.time() in blocked})
+                          'blocked': t.time() in blocked, 'past': is_past})
             t += step
         return slots
 
@@ -344,7 +363,7 @@ class ServiceBooking(TimeStamped):
 
 
 def person_photo_path(instance, filename):
-    return f'people/{uuid.uuid4().hex[:10]}_{filename}'
+    return _safe_upload_filename('people', filename)
 
 
 class Worker(TimeStamped):
@@ -414,11 +433,13 @@ class Offer(TimeStamped):
     def running(cls):
         """All currently-running offers."""
         today = timezone.localdate()
-        return cls.objects.filter(is_active=True, start_date__lte=today, end_date__gte=today)
+        return cls.objects.filter(
+            is_active=True, start_date__lte=today, end_date__gte=today
+        ).prefetch_related('categories')
 
     def applies_to(self, product):
-        cats = self.categories.all()
-        return not cats or cats.filter(pk=product.category_id).exists()
+        cats = list(self.categories.all())
+        return not cats or any(c.pk == product.category_id for c in cats)
 
     @property
     def applies_label(self):

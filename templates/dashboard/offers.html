@@ -15,9 +15,9 @@
         <td data-label="State"><span class="status-pill {% if o.is_running %}completed{% else %}pending{% endif %}">
           {% if o.is_running %}Running{% else %}Not running{% endif %}</span></td>
         <td class="row-actions">
-          <a class="btn-ghost-dark btn-sm" href="{% url 'm_offer_edit' o.pk %}"><i class="bi bi-pencil"></i></a>
-          <form method="post" action="{% url 'm_offer_delete' o.pk %}" onsubmit="return confirm('Delete {{ o.title }}?')">
-            {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+          <a class="btn-ghost-dark btn-sm" href="{% url 'm_offer_edit' o.pk %}" aria-label="Edit {{ o.title }}" title="Edit"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{% url 'm_offer_delete' o.pk %}" data-confirm="Delete {{ o.title }}?">
+            {% csrf_token %}<button class="btn-danger btn-sm" aria-label="Delete {{ o.title }}" title="Delete"><i class="bi bi-trash"></i></button></form></td>
       </tr>
     {% empty %}<tr><td colspan="6" class="td-empty">No offers yet.</td></tr>{% endfor %}</tbody>
   </table></div>

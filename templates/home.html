@@ -214,13 +214,15 @@
         <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
       </ul>
     </div>
-    <form class="contact-form" method="post" action="{% url 'contact' %}" data-aos="fade-left">
+    <form class="contact-form" id="homeWaForm" method="post" action="{% url 'contact' %}" data-aos="fade-left">
       {% csrf_token %}
       <h3>Send us a message</h3>
+      <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+        <label>Leave empty {{ form.honeypot }}</label>
+      </div>
       {{ form.name }}
-      {{ form.email }}
       {{ form.message }}
-      <button class="btn btn-solid btn-block" type="submit">Send Message <i class="bi bi-send"></i></button>
+      <button class="btn btn-solid btn-block" type="submit">Send via WhatsApp <i class="bi bi-whatsapp"></i></button>
     </form>
   </div>
 </section>
@@ -241,5 +243,20 @@
       1300: {slidesPerView: 4, spaceBetween: 20}
     }
   });
+  (function () {
+    var form = document.getElementById('homeWaForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      var num = '{{ site.whatsapp_number|default:""|escapejs }}'.replace(/[^0-9]/g, '');
+      if (num.charAt(0) === '0') num = '880' + num.substring(1);
+      if (!num) return;
+      e.preventDefault();
+      var name = (form.querySelector('[name=name]')?.value || '').trim();
+      var msg = (form.querySelector('[name=message]')?.value || '').trim();
+      if (!name || !msg) { alert('Please fill in your name and message.'); return; }
+      var text = 'Hello GEAR UP MOTORS!\n\nMy name is *' + name + '*.\n\n' + msg;
+      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    });
+  })();
 </script>
 {% endblock %}

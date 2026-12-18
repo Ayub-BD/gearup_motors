@@ -92,15 +92,20 @@
     const items = Cart.items();
     const wrap = document.getElementById('summaryItems');
     const totalEl = document.getElementById('summaryTotal');
-    const fmt = n => '৳' + n.toLocaleString('en-US');
+    const fmt = n => '৳' + Number(n || 0).toLocaleString('en-US');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
     if (!items.length) {
       wrap.innerHTML = '<div class="empty-state sm"><i class="bi bi-bag-x"></i><p>Your cart is empty.</p>' +
-        '<a class="btn btn-solid btn-sm" href="/shop/">Go to Shop</a></div>';
+        '<a class="btn btn-solid btn-sm" href="{% url "shop" %}">Go to Shop</a></div>';
     } else {
       let total = 0;
       wrap.innerHTML = items.map(it => {
-        const line = it.price * it.qty; total += line;
-        return `<div class="sum-item"><div><strong>${it.name}</strong><span>${fmt(it.price)} × ${it.qty}</span></div><strong>${fmt(line)}</strong></div>`;
+        const price = Number(it.price) || 0;
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const line = price * qty; total += line;
+        return `<div class="sum-item"><div><strong>${esc(it.name)}</strong><span>${fmt(price)} × ${qty}</span></div><strong>${fmt(line)}</strong></div>`;
       }).join('');
       totalEl.textContent = fmt(total);
     }

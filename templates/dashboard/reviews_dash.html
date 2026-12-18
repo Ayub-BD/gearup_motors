@@ -12,9 +12,9 @@
     <div class="row-actions">
       {% if r.is_active %}<span class="status-pill completed">Live</span>
       {% else %}<span class="status-pill cancelled">Hidden</span>{% endif %}
-      <a class="btn-ghost-dark btn-sm" href="{% url 'm_review_edit' r.pk %}"><i class="bi bi-pencil"></i></a>
-      <form method="post" action="{% url 'm_review_delete' r.pk %}" onsubmit="return confirm('Delete this review?')">
-        {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+      <a class="btn-ghost-dark btn-sm" href="{% url 'm_review_edit' r.pk %}" aria-label="Edit review by {{ r.customer_name }}" title="Edit"><i class="bi bi-pencil"></i></a>
+      <form method="post" action="{% url 'm_review_delete' r.pk %}" data-confirm="Delete this review?">
+        {% csrf_token %}<button class="btn-danger btn-sm" aria-label="Delete review by {{ r.customer_name }}" title="Delete"><i class="bi bi-trash"></i></button></form>
     </div>
   </div>
   {% empty %}<div class="card"><p class="muted">No reviews yet.</p></div>{% endfor %}

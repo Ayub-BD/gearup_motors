@@ -4,7 +4,7 @@
   <div><h2>Slot Management</h2><p>Today's workshop schedule and your booking rules.</p></div>
   <div class="row-actions">
     <button type="button" class="btn-solid" onclick="openRules()"><i class="bi bi-sliders"></i> Booking rules</button>
-    <a href="/book/" class="btn-ghost-dark" target="_blank"><i class="bi bi-box-arrow-up-right"></i> View booking page</a>
+    <a href="{% url 'book_service' %}" class="btn-ghost-dark" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> View booking page</a>
   </div>
 </div>
 
@@ -23,22 +23,28 @@
       <small>{% if closed_names %}closed: {{ closed_names|join:", " }}{% else %}open every day{% endif %}</small></div></div>
 </div>
 
-<details class="rule-details" id="rulesBox">
+<details class="rule-details" id="rulesBox" {% if form.errors %}open{% endif %}>
   <summary><i class="bi bi-sliders"></i> Booking rules — how many bikes, service length, hours, closed days
     <small>(change any time, customers see it instantly)</small></summary>
   <div class="rule-body">
     <form method="post">
       {% csrf_token %}
+      {% if form.non_field_errors %}<small class="form-error">{{ form.non_field_errors.0 }}</small>{% endif %}
       <div class="rule-grid">
         <label class="field"><span class="q">{{ form.total_tables.label }}</span>{{ form.total_tables }}
           <small class="why">{{ form.total_tables.help_text }}</small>
           {% if form.total_tables.errors %}<small class="form-error">{{ form.total_tables.errors.0 }}</small>{% endif %}</label>
-        <label class="field"><span class="q">{{ form.service_duration_minutes.label }}</span>{{ form.service_duration_minutes }}</label>
-        <label class="field"><span class="q">{{ form.slot_interval_minutes.label }}</span>{{ form.slot_interval_minutes }}</label>
-        <label class="field"><span class="q">{{ form.open_time.label }}</span>{{ form.open_time }}</label>
-        <label class="field"><span class="q">{{ form.close_time.label }}</span>{{ form.close_time }}</label>
+        <label class="field"><span class="q">{{ form.service_duration_minutes.label }}</span>{{ form.service_duration_minutes }}
+          {% if form.service_duration_minutes.errors %}<small class="form-error">{{ form.service_duration_minutes.errors.0 }}</small>{% endif %}</label>
+        <label class="field"><span class="q">{{ form.slot_interval_minutes.label }}</span>{{ form.slot_interval_minutes }}
+          {% if form.slot_interval_minutes.errors %}<small class="form-error">{{ form.slot_interval_minutes.errors.0 }}</small>{% endif %}</label>
+        <label class="field"><span class="q">{{ form.open_time.label }}</span>{{ form.open_time }}
+          {% if form.open_time.errors %}<small class="form-error">{{ form.open_time.errors.0 }}</small>{% endif %}</label>
+        <label class="field"><span class="q">{{ form.close_time.label }}</span>{{ form.close_time }}
+          {% if form.close_time.errors %}<small class="form-error">{{ form.close_time.errors.0 }}</small>{% endif %}</label>
       </div>
-      <div class="field"><span class="q">{{ form.closed_day_choices.label }}</span>{{ form.closed_day_choices }}</div>
+      <div class="field"><span class="q">{{ form.closed_day_choices.label }}</span>{{ form.closed_day_choices }}
+        {% if form.closed_day_choices.errors %}<small class="form-error">{{ form.closed_day_choices.errors.0 }}</small>{% endif %}</div>
       <button class="btn-solid" type="submit"><i class="bi bi-check-lg"></i> Save rules</button>
     </form>
   </div>

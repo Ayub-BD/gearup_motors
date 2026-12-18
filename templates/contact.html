@@ -53,7 +53,7 @@
           <li><i class="bi bi-clock"></i><div><strong>Hours</strong><span>{{ site.opening_hours }}</span></div></li>
         </ul>
 
-           <a class="map-card" target="_blank" rel="noopener"
+           <a class="map-card" target="_blank" rel="noopener noreferrer"
            href="{% if site.map_latitude and site.map_longitude %}https://www.google.com/maps?q={{ site.map_latitude }},{{ site.map_longitude }}{% else %}https://www.google.com/maps?q={{ site.address|urlencode }}{% endif %}">
           <span class="map-badge">
             <svg width="30" height="30" viewBox="0 0 16 16" fill="#fff" aria-hidden="true">
@@ -117,10 +117,10 @@
     if (!name || !msg) { alert('Please fill your name and message.'); return; }
     var text = 'Hello GEAR UP MOTORS! 👋\n\n' +
                'My name is *' + name + '*.\n\n' + msg;
-    var num = '{{ site.whatsapp_number|default:"" }}'.replace(/[^0-9]/g, '');
+    var num = '{{ site.whatsapp_number|default:""|escapejs }}'.replace(/[^0-9]/g, '');
     if (num.charAt(0) === '0') num = '880' + num.substring(1);
     if (!num) { alert('WhatsApp number is not configured yet.'); return; }
-    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank');
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
   });
 })();
 </script>

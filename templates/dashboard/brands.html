@@ -12,9 +12,9 @@
           <td class="muted">{{ b.country|default:"—" }}</td>
           <td>{{ b.n }}</td>
           <td class="row-actions">
-            <a class="btn-ghost-dark btn-sm" href="{% url 'm_brand_edit' b.pk %}"><i class="bi bi-pencil"></i></a>
-            <form method="post" action="{% url 'm_brand_delete' b.pk %}" onsubmit="return confirm('Delete {{ b.name }}? Its products will remain.')">
-              {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+            <a class="btn-ghost-dark btn-sm" href="{% url 'm_brand_edit' b.pk %}" aria-label="Edit {{ b.name }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'm_brand_delete' b.pk %}" data-confirm="Delete {{ b.name }}? Its products will remain.">
+              {% csrf_token %}<button class="btn-danger btn-sm" aria-label="Delete {{ b.name }}" title="Delete"><i class="bi bi-trash"></i></button></form></td>
       </tr>
       {% empty %}<tr><td colspan="4" class="td-empty">No brands yet — add your first one.</td></tr>{% endfor %}</tbody>
     </table></div>

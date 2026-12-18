@@ -28,6 +28,15 @@
       <span class="p-stock {% if product.in_stock %}ok{% else %}no{% endif %}">
         <i class="bi bi-box-seam"></i>
         {% if product.in_stock %}In stock — {{ product.stock }} available{% else %}Out of stock{% endif %}</span>
+      <div class="detail-actions" style="margin-top:1.2rem">
+        <a class="btn btn-solid btn-lg" href="{{ wa_ask }}" target="_blank" rel="noopener noreferrer" style="background:#25D366;box-shadow:0 12px 28px rgba(37,211,102,.28)">
+          <i class="bi bi-whatsapp"></i> Ask Price on WhatsApp
+        </a>
+        {% if not product.in_stock %}
+        <button class="btn btn-outline-dark btn-lg" disabled>Out of Stock</button>
+        {% endif %}
+        <a class="btn btn-outline-dark btn-lg" href="{% url 'shop' %}">Back to Shop</a>
+      </div>
       {% if product.in_stock %}
       <!-- <div class="qty-row">
         <button class="qty-btn" id="qtyMinus" type="button" aria-label="Decrease quantity">−</button>
@@ -41,8 +50,6 @@
         <a class="btn btn-dark btn-lg js-buy" href="{% url 'checkout' %}" id="detailBuy" data-qty="1"
            data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.final_price }}">Buy Now</a>
       </div> -->
-      {% else %}
-      <button class="btn btn-outline-dark btn-lg" disabled>Out of Stock</button>
       {% endif %}
       <ul class="detail-trust">
         <!-- <li><i class="bi bi-truck"></i> Fast nationwide delivery</li> -->

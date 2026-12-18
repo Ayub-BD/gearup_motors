@@ -1,23 +1,36 @@
 from datetime import timedelta
 from pathlib import Path
+import logging
 import os
+
+from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 def env_bool(name, default='False'):
     return os.environ.get(name, default).lower() in ('1', 'true', 'yes')
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-local-dev-key')
-DEBUG = env_bool('DJANGO_DEBUG', 'True')
+DEBUG = env_bool('DJANGO_DEBUG', 'False')
+
+_env_secret = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if _env_secret:
+    SECRET_KEY = _env_secret
+else:
+    if not DEBUG:
+        logging.getLogger(__name__).warning(
+            'DJANGO_SECRET_KEY is not set; generating an ephemeral key for this process.'
+        )
+    SECRET_KEY = get_random_secret_key()
 
 # Explicitly add your domain here
+_extra_hosts = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 ALLOWED_HOSTS = [
     'gearupmotocumilla.com',
     'www.gearupmotocumilla.com',
     '144.79.133.133',
     'localhost',
     '127.0.0.1',
-    '*',  # Temporary wildcard to ensure connection
+    *_extra_hosts,
 ]
 
 INSTALLED_APPS = [
@@ -41,7 +54,6 @@ MIDDLEWARE = [
     'axes.middleware.AxesMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'store.middleware.SiteLockMiddleware',
 ]
 
 ROOT_URLCONF = 'gearup.urls'
@@ -111,6 +123,14 @@ SESSION_COOKIE_SECURE = env_bool('DJANGO_SESSION_COOKIE_SECURE')
 CSRF_COOKIE_SECURE = env_bool('DJANGO_CSRF_COOKIE_SECURE')
 SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+X_FRAME_OPTIONS = 'DENY'
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # Email (kept for future use)
 EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')

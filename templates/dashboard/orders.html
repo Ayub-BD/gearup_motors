@@ -5,9 +5,9 @@
     <input name="q" value="{{ q }}" placeholder="Search order ID, customer, phone…">
     <input type="hidden" name="status" value="{{ status }}"></form>
   <div class="range-tabs">
-    <a class="{% if not status %}active{% endif %}" href="{% url 'm_orders' %}">All</a>
+    <a class="{% if not status %}active{% endif %}" href="{% url 'm_orders' %}{% if q %}?q={{ q|urlencode }}{% endif %}">All</a>
     {% for v, l in statuses %}
-    <a class="{% if status == v %}active{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}
+    <a class="{% if status == v %}active{% endif %}" href="?status={{ v }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ l }}</a>{% endfor %}
   </div>
 </div>
 <div class="card">

@@ -205,8 +205,8 @@
   </head>
   <body>
     <div class="toolbar">
-      <a class="t-wa" href="{{ wa_url }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Send via WhatsApp</a>
-      <a class="t-back" href="/manager/dashboard/"
+      <a class="t-wa" href="{{ wa_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Send via WhatsApp</a>
+      <a class="t-back" href="{% url 'dashboard' %}"
         ><i class="bi bi-arrow-left"></i> Dashboard</a
       >
       <button class="t-dl" onclick="downloadReceipt()">
@@ -274,7 +274,9 @@
     </div>
     <script>
       function downloadReceipt() {
-        const html = "<!DOCTYPE html>" + document.documentElement.outerHTML;
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('.toolbar, script').forEach(el => el.remove());
+        const html = "<!DOCTYPE html>" + clone.outerHTML;
         const blob = new Blob([html], { type: "text/html" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);

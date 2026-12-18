@@ -1,6 +1,7 @@
 import re
 
 from django.shortcuts import redirect
+from django.urls import NoReverseMatch
 
 EXEMPT = [
     r'^/site-lock/$',
@@ -22,7 +23,10 @@ class SiteLockMiddleware:
     def __call__(self, request):
         from store.models import SiteSettings
         cfg = SiteSettings.load()
-        if cfg.site_locked and not request.user.is_staff:
+        if getattr(cfg, 'site_locked', False) and not request.user.is_staff:
             if not any(re.match(p, request.path) for p in EXEMPT):
-                return redirect('site_lock')
+                try:
+                    return redirect('site_lock')
+                except NoReverseMatch:
+                    pass
         return self.get_response(request)

@@ -11,9 +11,9 @@
     <div class="row-actions">
       {% if w.is_active %}<span class="status-pill completed">On website</span>
       {% else %}<span class="status-pill cancelled">Hidden</span>{% endif %}
-      <a class="btn-ghost-dark btn-sm" href="{% url 'm_worker_edit' w.pk %}"><i class="bi bi-pencil"></i></a>
-      <form method="post" action="{% url 'm_worker_delete' w.pk %}" onsubmit="return confirm('Delete {{ w.name }}?')">
-        {% csrf_token %}<button class="btn-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+      <a class="btn-ghost-dark btn-sm" href="{% url 'm_worker_edit' w.pk %}" aria-label="Edit {{ w.name }}" title="Edit"><i class="bi bi-pencil"></i></a>
+      <form method="post" action="{% url 'm_worker_delete' w.pk %}" data-confirm="Delete {{ w.name }}?">
+        {% csrf_token %}<button class="btn-danger btn-sm" aria-label="Delete {{ w.name }}" title="Delete"><i class="bi bi-trash"></i></button></form>
     </div>
   </div>
   {% empty %}<div class="card"><p class="muted">No workers yet.</p></div>{% endfor %}
